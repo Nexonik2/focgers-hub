@@ -1,0 +1,46 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/
+
+# Astro / Node.js
+site-frontend/node_modules/
+site-frontend/dist/
+site-frontend/.astro/
+site-frontend/.vercel/
+site-frontend/.env*
+!site-frontend/.env.example
+
+# Python
+data-pipeline/venv/
+data-pipeline/**/__pycache__/
+data-pipeline/**/*.py[cod]
+data-pipeline/output/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+
+-developer-corner
+*:Zone.Identifier

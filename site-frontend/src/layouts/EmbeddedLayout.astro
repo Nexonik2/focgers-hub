@@ -1,0 +1,37 @@
+---
+// src/layouts/EmbeddedLayout.astro
+import BaseLayout from './BaseLayout.astro';
+
+const { title, embedUrl, description } = Astro.props;
+---
+<BaseLayout>
+  <div class="w-full flex flex-col">
+    
+    <div class="mb-6 border-b border-gray-200 pb-4">
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">{title || "Interactive Sandbox"}</h1>
+      <p class="text-gray-600">{description || "Loading external engine..."}</p>
+    </div>
+
+    <div class="w-full max-w-5xl mx-auto aspect-video bg-gray-900 rounded-lg overflow-hidden shadow-md border border-gray-300 relative">
+      
+      <div class="absolute inset-0 flex items-center justify-center text-gray-500 text-sm -z-10">
+        [Initializing Engine from public/embeds/...]
+      </div>
+
+      <iframe 
+        src={embedUrl || "about:blank"} 
+        class="w-full h-full border-0 z-10 relative bg-transparent"
+        title={title || "Embedded Game Engine"}
+        sandbox="allow-scripts allow-same-origin"
+        allowfullscreen>
+      </iframe>
+      
+    </div>
+
+    <div class="w-full max-w-5xl mx-auto mt-4 flex justify-between items-center text-xs text-gray-400">
+      <span>Integration: Pattern B (Isolated iframe Embed)</span>
+      <a href="/" class="hover:text-gray-900 transition-colors font-medium">← Return to Hub</a>
+    </div>
+
+  </div>
+</BaseLayout>

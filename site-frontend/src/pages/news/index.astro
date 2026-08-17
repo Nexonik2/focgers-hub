@@ -1,0 +1,58 @@
+---
+// src/pages/news/index.astro
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BackButton from '../../components/BackButton.astro';
+
+// Fetch and chronologically sort all micro-content posts
+const allNews = await getCollection('news');
+const sortedNews = allNews.sort(
+  (a, b) => new Date(b.data.pubDate).valueOf() - new Date(a.data.pubDate).valueOf()
+);
+---
+
+<BaseLayout>
+  {/* Page Header with Hub Routing */}
+  <header class="flex items-center gap-4 mb-8 border-b-4 border-black pb-4">
+    <BackButton />
+    <h1 class="heading-brutalist mt-1 text-3xl md:text-4xl">News Feed</h1>
+  </header>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    {sortedNews.map((item: any) => (
+      <article class="flex flex-col border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white h-full">
+        
+        {/* Card Header (Blue) */}
+        <div class="bg-focgers-blue border-b-4 border-black p-3 flex items-center justify-between">
+          <span class="font-pixel text-black text-sm uppercase font-bold">
+            {item.data.author || 'UNKNOWN'}
+          </span>
+          <span class="font-pixel text-black text-sm font-bold">
+            {new Date(item.data.pubDate).toISOString().split('T')[0]}
+          </span>
+        </div>
+        
+        {/* Card Body */}
+        <div class="p-5 flex flex-col flex-grow bg-yellow-50">
+          
+          {/* Renders unescaped HTML natively */}
+          <div 
+            class="font-sans text-base text-black mb-4 leading-snug line-clamp-4"
+            set:html={item.body}
+          />
+          
+          {/* Interactive Button (Yellow) */}
+          <div class="mt-auto pt-4 border-t-2 border-dashed border-black">
+            <a 
+              href={`/news/${item.id}`} 
+              class="btn-brutalist bg-focgers-yellow w-full text-center block text-sm mt-4"
+            >
+              READ POST &rarr;
+            </a>
+          </div>
+        </div>
+
+      </article>
+    ))}
+  </div>
+</BaseLayout>

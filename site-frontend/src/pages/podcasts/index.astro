@@ -1,0 +1,65 @@
+---
+// src/pages/podcasts/index.astro
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BackButton from '../../components/BackButton.astro';
+
+// Fetch and sort all podcasts chronologically
+const allPodcasts = await getCollection('podcasts');
+const sortedPodcasts = allPodcasts.sort((a, b) => 
+  b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+---
+
+<BaseLayout>
+  <header class="flex items-center gap-4 mb-8 border-b-4 border-black pb-4">
+    <BackButton />
+    <h1 class="heading-brutalist mt-1 text-3xl md:text-4xl">Podcast Archive</h1>
+  </header>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+    {sortedPodcasts.map((podcast, index) => {
+      const displayDate = new Date(podcast.data.pubDate).toISOString().split('T')[0];
+      const epNumber = podcast.data.episodeNumber || (sortedPodcasts.length - index);
+
+      return (
+        <div class="border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white flex flex-col h-full hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] transition-all">
+          {podcast.data.coverImage && (
+            <div class="border-b-4 border-black aspect-video shrink-0">
+              <img 
+                src={podcast.data.coverImage} 
+                alt={podcast.data.title} 
+                class="w-full h-full object-cover"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+          )}
+          
+          <div class="p-6 flex flex-col flex-grow">
+            <div class="flex justify-between items-center mb-4 font-pixel text-sm uppercase">
+              <span class="bg-focgers-yellow px-2 py-1 border-2 border-black">
+                EP {epNumber}
+              </span>
+              <span>{displayDate}</span>
+            </div>
+            
+            <h2 class="text-xl font-pixel mb-3 line-clamp-2">
+              {podcast.data.title}
+            </h2>
+            
+            <p class="font-sans text-slate-800 line-clamp-3 mb-6 flex-grow">
+              {podcast.data.summary}
+            </p>
+            
+            <a 
+              href={`/podcasts/${podcast.id}`} 
+              class="btn-brutalist bg-focgers-blue text-white text-center w-full block mt-auto"
+            >
+              LISTEN NOW ➔
+            </a>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+</BaseLayout>

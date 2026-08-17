@@ -1,0 +1,122 @@
+---
+// src/pages/podcasts/[id].astro
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BackButton from '../../components/BackButton.astro';
+
+export async function getStaticPaths() {
+  const podcasts = await getCollection('podcasts');
+  const totalEpisodes = podcasts.length;
+  
+  return podcasts.map(podcast => ({
+    params: { id: podcast.id },
+    props: { podcast, totalEpisodes },
+  }));
+}
+
+const { podcast, totalEpisodes } = Astro.props;
+
+// Fallback for EP 0
+const displayEpisode = podcast.data.episodeNumber === 0 ? totalEpisodes : podcast.data.episodeNumber;
+
+// Server-Side Timestamp Parsing
+const timeRegex = /\((\d{1,2}:\d{2}(?::\d{2})?)\)/g;
+
+function parseTimeToSeconds(timeStr: string) {
+  const parts = timeStr.split(':').reverse();
+  let seconds = 0;
+  for (let i = 0; i < parts.length; i++) {
+    seconds += parseInt(parts[i]) * Math.pow(60, i);
+  }
+  return seconds;
+}
+
+const parsedSummary = podcast.data.summary.replace(timeRegex, (_match: string, timeStr: string) => {
+  const seekTime = parseTimeToSeconds(timeStr);
+  return `<button class="timestamp-btn bg-focgers-blue text-white px-2 py-0.5 mx-1 border-2 border-black font-pixel text-sm active:translate-y-0.5 transition-transform cursor-pointer" data-time="${timeStr}" data-seek-time="${seekTime}" data-episode-id="${podcast.id}" data-audio-url="${podcast.data.audioUrl}" data-title="${podcast.data.title}">[${timeStr}]</button>`;
+});
+---
+
+<BaseLayout>
+  <div class="max-w-4xl mx-auto">
+    
+    <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 border-b-4 border-black pb-4">
+      <div class="flex items-center gap-4">
+        <BackButton />
+        <h1 class="heading-brutalist uppercase">Podcast Episode #{displayEpisode}</h1>
+      </div>
+      <span class="font-pixel text-lg text-black pb-1">{podcast.data.pubDate.toISOString().split('T')[0]}</span>
+    </header>
+
+    <div class="border-4 border-black bg-white shadow-[4px_4px_0_0_#1C1917] p-6 md:p-8 mb-8">
+      
+      {/* Title & Dispatch Container */}
+      <div class="flex flex-col md:flex-row justify-between md:items-center gap-6 mb-8 border-b-4 border-black pb-8">
+        <h2 class="font-pixel text-2xl md:text-3xl font-bold text-black uppercase leading-tight md:pr-4">
+          {podcast.data.title}
+        </h2>
+        
+        <button
+          id="btn-play-episode"
+          class="btn-brutalist bg-focgers-pink text-white font-pixel text-lg py-2 px-6 shrink-0 uppercase tracking-widest whitespace-nowrap"
+          data-audio-url={podcast.data.audioUrl}
+          data-title={podcast.data.title}
+          data-episode-id={podcast.id}
+        >
+          ▶ PLAY EPISODE
+        </button>
+      </div>
+
+      {/* Show Notes & Parsed Timestamps */}
+      <article class="font-sans text-lg text-black leading-relaxed whitespace-pre-wrap">
+        <div set:html={parsedSummary} />
+      </article>
+
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // Wrap in astro:page-load to survive View Transitions
+  document.addEventListener('astro:page-load', () => {
+    const playBtn = document.getElementById('btn-play-episode');
+    const timestampBtns = document.querySelectorAll('.timestamp-btn');
+
+    // Centralized Payload Dispatcher
+    const dispatchPlayEvent = (url: string, title: string, id: string, seekTime: number | null = null) => {
+      document.dispatchEvent(new CustomEvent('play-podcast', {
+        detail: {
+          audioUrl: url,
+          title: title,
+          episodeId: id,
+          seekTime: seekTime,
+          chapters: [] // Required by GlobalAudioPlayer schema
+        }
+      }));
+    };
+
+    // Primary Play Button listener
+    if (playBtn) {
+      playBtn.onclick = () => {
+        dispatchPlayEvent(
+          playBtn.dataset.audioUrl!,
+          playBtn.dataset.title!,
+          playBtn.dataset.episodeId!
+        );
+      };
+    }
+
+    // Injected Timestamp listener
+    timestampBtns.forEach(btn => {
+      const htmlBtn = btn as HTMLElement;
+      htmlBtn.onclick = () => {
+        dispatchPlayEvent(
+          htmlBtn.dataset.audioUrl!,
+          htmlBtn.dataset.title!,
+          htmlBtn.dataset.episodeId!,
+          Number(htmlBtn.dataset.seekTime)
+        );
+      };
+    });
+  });
+</script>

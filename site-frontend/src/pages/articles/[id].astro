@@ -1,0 +1,62 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BackButton from '../../components/BackButton.astro';
+
+export async function getStaticPaths() {
+  const articles = await getCollection('articles');
+  return articles.map(article => ({
+    params: { id: article.id },
+    props: { article },
+  }));
+}
+
+const { article } = Astro.props;
+const { Content } = await render(article);
+---
+
+<BaseLayout>
+  <div class="max-w-4xl mx-auto w-full flex flex-col items-center">
+    
+    <div class="w-full mb-6">
+      <BackButton />
+    </div>
+
+    <article class="w-full border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white p-8 md:p-12">
+      
+      <header class="mb-10 border-b-4 border-black pb-8">
+        <h1 class="font-pixel text-4xl md:text-5xl mb-4">{article.data.title}</h1>
+        
+        <div class="flex flex-col md:flex-row md:justify-between font-pixel text-xl text-black/80 mb-6">
+          <span>BY: {article.data.author}</span>
+          <span>{article.data.pubDate.toISOString().split('T')[0]}</span>
+        </div>
+
+        {article.data.tags && article.data.tags.length > 0 && (
+          <div class="flex flex-wrap gap-2">
+            {article.data.tags.map(tag => (
+              <span class="border-2 border-black bg-focgers-pink px-2 py-1 font-pixel text-sm uppercase text-black">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {article.data.coverImage && (
+        <div class="mb-10 border-4 border-black aspect-video overflow-hidden">
+          <img
+            src={article.data.coverImage}
+            alt={article.data.title}
+            class="w-full h-full object-cover"
+          />
+        </div>
+      )}
+
+      <div class="font-sans prose prose-lg max-w-none text-black prose-headings:font-pixel prose-headings:font-normal prose-a:font-bold prose-a:text-focgers-blue hover:prose-a:text-black">
+        <Content />
+      </div>
+      
+    </article>
+  </div>
+</BaseLayout>

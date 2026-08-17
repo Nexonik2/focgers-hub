@@ -1,0 +1,78 @@
+---
+// src/layouts/BaseLayout.astro
+import { ClientRouter } from 'astro:transitions';
+import GlobalAudioPlayer from '../components/GlobalAudioPlayer.astro';
+import '../styles/global.css';
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Focgpedia MVP</title>
+    <ClientRouter />
+  </head>
+  <body class="bg-gray-50 text-gray-900 font-sans min-h-screen flex flex-col">
+
+    <header class="bg-white border-b-4 border-black sticky top-0 z-50 shadow-[0_4px_0_0_#1C1917]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-20">
+        
+        <a href="/" class="flex items-center gap-3 group">
+          <img 
+            src="/images/logo.jpg" 
+            alt="Focgpedia Logo" 
+            class="w-12 h-12 border-4 border-black object-cover"
+          />
+          <span class="font-pixel text-3xl md:text-4xl font-bold tracking-widest text-black">FOCGPEDIA</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-6 font-pixel text-xl uppercase font-bold">
+          <a href="/articles" class="btn-brutalist bg-focgers-blue">
+            Articles
+          </a>
+          <a href="/podcasts" class="btn-brutalist bg-focgers-pink">
+            Podcasts
+          </a>
+          <a href="/news" class="btn-brutalist bg-focgers-yellow">
+            News Feed
+          </a>
+        </nav>
+
+        <button id="mobile-menu-toggle" class="md:hidden bg-focgers-yellow text-black border-2 border-black px-3 py-1 font-pixel text-lg active:translate-y-1 shadow-[2px_2px_0_0_#1C1917] active:shadow-none transition-all cursor-pointer">
+          MENU
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-6 md:py-8 lg:py-10 w-full">
+      <slot />
+    </main>
+
+    <footer class="w-full bg-gray-100 py-6 text-center text-gray-500 mt-auto border-t border-gray-200 text-sm">
+      <p>&copy; 2026 Focgpedia Prototyping. All systems nominal.</p>
+    </footer>
+
+    <GlobalAudioPlayer />
+
+    <script>
+      // Executes on initial load and after every View Transition DOM swap
+      document.addEventListener('astro:page-load', () => {
+        
+        // 1. Local UI: Mobile Menu
+        const toggleBtn = document.getElementById('mobile-menu-toggle');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        if (toggleBtn && mobileMenu) {
+          toggleBtn.onclick = () => {
+            mobileMenu.classList.toggle('hidden');
+          };
+        }
+
+        // 2. Third-Party UI: Force X/Twitter widget to re-scan the DOM
+        if (window.twttr && window.twttr.widgets) {
+          window.twttr.widgets.load();
+        }
+      });
+    </script>
+    
+  </body>
+</html>

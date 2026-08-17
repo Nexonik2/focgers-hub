@@ -1,0 +1,36 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BackButton from '../../components/BackButton.astro';
+
+// 1. Generate paths
+export async function getStaticPaths() {
+  const newsItems = await getCollection('news');
+  return newsItems.map(item => ({
+    params: { id: item.id },
+    props: { item },
+  }));
+}
+
+// 2. Extract content
+const { item } = Astro.props;
+const { Content } = await render(item);
+---
+
+<BaseLayout>
+  <div class="max-w-3xl mx-auto w-full">
+    
+    <BackButton />
+
+    <article class="bg-focgers-blue p-6 border-4 border-black shadow-[4px_4px_0_0_#1C1917] flex justify-center w-full">
+      
+      <div class="w-full max-w-[550px]">
+        <Content />
+      </div>
+      
+    </article>
+    
+  </div>
+
+  <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+</BaseLayout>

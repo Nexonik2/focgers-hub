@@ -1,0 +1,34 @@
+---
+// src/pages/articles/index.astro
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import BackButton from '../../components/BackButton.astro';
+
+// Fetch and sort articles chronologically
+const allArticles = await getCollection('articles');
+const sortedArticles = allArticles.sort((a, b) => 
+  b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+---
+
+<BaseLayout>
+  <header class="flex items-center gap-4 mb-8 border-b-4 border-black pb-4">
+    <BackButton />
+    <h1 class="heading-brutalist mt-1 text-3xl md:text-4xl">Article Archive</h1>
+  </header>
+
+  <section>
+    {sortedArticles.length === 0 ? (
+      <div class="w-full h-64 bg-focgers-blue border-4 border-black flex items-center justify-center shadow-[4px_4px_0_0_#1C1917]">
+        <span class="font-pixel text-2xl text-black">NO ARTICLES FOUND</span>
+      </div>
+    ) : (
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {sortedArticles.map((article) => (
+          <ArticleCard article={article} />
+        ))}
+      </div>
+    )}
+  </section>
+</BaseLayout>

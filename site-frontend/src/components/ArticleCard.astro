@@ -1,0 +1,38 @@
+---
+// src/components/ArticleCard.astro
+const { article } = Astro.props;
+
+// Formatting the date for the pixel layout
+const formattedDate = new Date(article.data.pubDate).toISOString().split('T')[0];
+// Default tag fallback if none exist
+const primaryTag = article.data.tags && article.data.tags.length > 0 ? article.data.tags[0] : 'NEWS';
+---
+
+<a href={`/articles/${article.id}`} rel="noopener noreferrer" class="block border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] transition-all duration-200 flex flex-col h-full group">
+  
+  <div class="p-3 border-b-4 border-black bg-white font-pixel text-lg font-bold text-black uppercase">
+    POST BY {article.data.author}
+  </div>
+
+  {article.data.coverImage ? (
+    <img src={article.data.coverImage} alt="Post image" class="w-full h-48 object-cover border-b-4 border-black" />
+  ) : (
+    <div class="w-full h-48 bg-focgers-blue border-b-4 border-black flex items-center justify-center">
+      <span class="font-pixel text-white text-2xl tracking-widest">NO IMAGE</span>
+    </div>
+  )}
+  
+  <div class="p-5 flex flex-col flex-grow">
+    <p class="font-sans text-base text-gray-900 mb-6 flex-grow line-clamp-3">
+      {article.data.description}
+    </p>
+    
+    <div class="font-pixel text-base text-black font-bold mb-3">
+      {new Date(article.data.pubDate).toISOString().split('T')[0]}
+    </div>
+    
+    <span class="btn-brutalist bg-focgers-blue">
+      Read Post ➔
+    </span>
+  </div>
+</a>

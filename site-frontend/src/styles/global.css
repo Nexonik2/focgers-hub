@@ -1,0 +1,27 @@
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* Focgers Logo Palette (Preserved to protect the Podcast component) */
+  --color-focgers-blue: #4287f5;
+  --color-focgers-pink: #ed7be3;
+  --color-focgers-yellow: #fad32a;
+  
+  /* Custom Fonts */
+  --font-pixel: "VT323", monospace;
+  --font-sans: "Inter", "Roboto", sans-serif;
+}
+
+/* Base styles to ensure background color flows nicely */
+body {
+  @apply bg-blue-50 text-slate-900;
+}
+
+@layer components {
+  .btn-brutalist {
+    @apply inline-block font-pixel border-4 border-black px-6 py-2 shadow-[4px_4px_0_0_#1C1917] transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] uppercase text-center;
+  }
+  .heading-brutalist {
+    @apply font-pixel text-4xl md:text-5xl font-bold uppercase text-black tracking-widest;
+  }
+}

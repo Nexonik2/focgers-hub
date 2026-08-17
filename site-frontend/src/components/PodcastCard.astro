@@ -1,0 +1,128 @@
+---
+// src/components/PodcastCard.astro
+const { podcast, totalEpisodes } = Astro.props;
+
+// Fallback for EP 0
+const displayEpisode = podcast.data.episodeNumber === 0 ? totalEpisodes : podcast.data.episodeNumber;
+
+// Server-side helper to convert MM:SS or HH:MM:SS string to total seconds
+const parseTimeToSeconds = (timeStr: string) => {
+  const parts = timeStr.split(':').map(Number);
+  if (parts.length === 3) return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
+  if (parts.length === 2) return (parts[0] * 60) + parts[1];
+  return 0;
+};
+
+// Regex to find timestamps like (08:00) or (1:23:45)
+const timeRegex = /\((\d{1,2}:\d{2}(?::\d{2})?)\)/g;
+
+// TS Fix: _match bypasses the unused warning, :string fixes the 'any' type
+const parsedSummary = podcast.data.summary.replace(timeRegex, (_match: string, timeStr: string) => {
+  const seconds = parseTimeToSeconds(timeStr);
+  return `<button 
+    class="timestamp-btn bg-focgers-blue text-white px-2 py-0.5 mx-1 border-2 border-black font-pixel text-sm active:translate-y-0.5 transition-transform cursor-pointer" 
+    data-seek-time="${seconds}" 
+    data-episode-id="${podcast.id}" 
+    data-audio-url="${podcast.data.audioUrl}" 
+    data-title="${podcast.data.title}">
+      [${timeStr}]
+  </button>`;
+});
+---
+
+<div class="flex flex-col md:flex-row border-4 border-black shadow-[4px_4px_0_0_#1C1917] mb-12">
+  <div class="bg-focgers-pink w-full md:w-1/3 flex items-center justify-center p-8 border-b-4 md:border-b-0 md:border-r-4 border-black">
+    {podcast.data.coverImage ? (
+      <img src={podcast.data.coverImage} alt="Cover" class="w-48 h-48 object-cover border-4 border-black shadow-[4px_4px_0_0_#1C1917]" />
+    ) : (
+      <div class="w-48 h-48 bg-gray-200 border-4 border-black shadow-[4px_4px_0_0_#1C1917] flex items-center justify-center">
+        <span class="font-pixel text-gray-500 text-lg">NO IMAGE</span>
+      </div>
+    )}
+  </div>
+
+  <div class="bg-focgers-yellow w-full md:w-2/3 p-6 flex flex-col justify-between">
+    <div>
+      <div class="flex justify-between items-center mb-4 font-pixel">
+        <div class="flex items-center gap-4">
+          <span class="bg-black text-white px-2 py-1 text-lg">EP {displayEpisode}</span>
+          <span class="text-lg text-black">{podcast.data.pubDate.toISOString().split('T')[0]}</span>
+        </div>
+        <a href="/podcasts" class="btn-brutalist bg-focgers-blue">
+          ALL EPISODES ➔
+        </a>
+      </div>
+
+      <h2 class="font-pixel text-xl md:text-2xl font-bold mb-4 leading-tight text-black">{podcast.data.title}</h2>
+
+      <div class="summary-content font-sans text-base text-gray-900 mb-2 leading-relaxed line-clamp-3" set:html={parsedSummary} />
+
+      <button class="show-more-toggle text-focgers-blue font-pixel text-base font-bold mb-6 hover:underline uppercase">+ Show More</button>
+    </div>
+
+    <div class="mt-4">
+      <button 
+        id="btn-play-latest" 
+        class="w-full bg-focgers-pink text-white font-pixel text-xl md:text-2xl py-4 border-4 border-black shadow-[4px_4px_0_0_#1C1917] active:translate-y-1 active:shadow-none transition-all cursor-pointer uppercase tracking-widest"
+        data-audio-url={podcast.data.audioUrl}
+        data-title={podcast.data.title}
+        data-episode-id={podcast.id}
+      >
+        ▶ Play Latest
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const playBtn = document.getElementById('btn-play-latest');
+    const showMoreToggle = document.querySelector('.show-more-toggle');
+    const summaryContent = document.querySelector('.summary-content');
+    const timestampBtns = document.querySelectorAll('.timestamp-btn');
+
+    // --- Show More / Less Logic ---
+    if (showMoreToggle && summaryContent) {
+      showMoreToggle.addEventListener('click', () => {
+        summaryContent.classList.toggle('line-clamp-3');
+        showMoreToggle.textContent = summaryContent.classList.contains('line-clamp-3') ? '+ Show More' : '- Show Less';
+      });
+    }
+
+    // --- Event Broadcasting Logic ---
+    const dispatchPlayEvent = (audioUrl: string, title: string, episodeId: string, seekTime: number | null = null, chapters: any[] = []) => {
+      const event = new CustomEvent('play-podcast', {
+        detail: { audioUrl, title, episodeId, seekTime, chapters }
+      });
+      document.dispatchEvent(event);
+    };
+
+    if (playBtn) {
+      playBtn.addEventListener('click', (e) => {
+        const target = e.currentTarget as HTMLButtonElement;
+        dispatchPlayEvent(
+          target.getAttribute('data-audio-url')!,
+          target.getAttribute('data-title')!,
+          target.getAttribute('data-episode-id')!
+        );
+      });
+    }
+
+    // --- Timestamp Routing Logic ---
+    timestampBtns.forEach(btn => {
+      // Overwrite exact node property to prevent duplicates across View Transitions
+      (btn as HTMLButtonElement).onclick = (e) => {
+        const target = e.currentTarget as HTMLButtonElement;
+        const seekTime = parseFloat(target.dataset.seekTime || '0');
+        
+        dispatchPlayEvent(
+          target.dataset.audioUrl!,
+          target.dataset.title!,
+          target.dataset.episodeId!,
+          seekTime,
+          [] // Pass empty chapters array to satisfy global player payload requirement
+        );
+      };
+    });
+  });
+</script>

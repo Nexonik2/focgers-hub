@@ -1,0 +1,27 @@
+---
+// src/components/SandboxTeaser.astro
+interface Props {
+  embedUrl: string;
+  title: string;
+}
+
+const { embedUrl, title } = Astro.props;
+---
+
+<div class="relative w-full aspect-video border-4 border-black bg-focgers-pink shadow-[4px_4px_0_0_#1C1917] overflow-hidden group">
+  <div class="absolute inset-0 flex flex-col items-center justify-center -z-10">
+    <span class="font-pixel text-2xl text-black animate-pulse">LOADING ENGINE...</span>
+  </div>
+
+  <iframe 
+    src={embedUrl} 
+    title={title}
+    class="w-full h-full border-0 z-10 bg-transparent"
+    sandbox="allow-scripts allow-same-origin"
+    loading="lazy"
+  ></iframe>
+
+  <a href={`/embeds/${title.toLowerCase().replace(/\s+/g, '-')}`} class="absolute top-4 right-4 bg-focgers-yellow border-2 border-black px-3 py-1 font-pixel text-sm text-black opacity-0 group-hover:opacity-100 transition-opacity z-20 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#1C1917]">
+    FULLSCREEN ➔
+  </a>
+</div>

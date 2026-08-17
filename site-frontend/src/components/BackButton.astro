@@ -1,0 +1,10 @@
+---
+// src/components/BackButton.astro
+---
+<button 
+  onclick="window.history.length > 1 ? history.back() : window.location.href = '/'" 
+  class="inline-block border-4 border-black bg-focgers-yellow px-6 py-2 font-pixel text-xl hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] transition-all"
+  aria-label="Go back to previous page"
+>
+  ← BACK
+</button>
