@@ -1,58 +1,159 @@
 ---
-// src/pages/news/index.astro
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BackButton from '../../components/BackButton.astro';
 
-// Fetch and chronologically sort all micro-content posts
-const allNews = await getCollection('news');
+const allNews = await getCollection('news', ({ data }) => !data.draft);
 const sortedNews = allNews.sort(
-  (a, b) => new Date(b.data.pubDate).valueOf() - new Date(a.data.pubDate).valueOf()
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
+
+const allTags = Array.from(
+  new Set(sortedNews.flatMap((item) => item.data.tags.map((tag) => tag.trim()).filter(Boolean)))
+).sort((a, b) => a.localeCompare(b));
 ---
 
-<BaseLayout>
-  {/* Page Header with Hub Routing */}
-  <header class="flex items-center gap-4 mb-8 border-b-4 border-black pb-4">
-    <BackButton />
-    <h1 class="heading-brutalist mt-1 text-3xl md:text-4xl">News Feed</h1>
+<BaseLayout
+  title="News Feed"
+  description="Curated posts, threads, and ecosystem signals aggregated for Focgers Hub."
+>
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b-4 border-black pb-4">
+    <div class="flex items-center gap-4">
+      <BackButton />
+      <h1 class="heading-brutalist mt-1 text-3xl md:text-4xl">News Feed</h1>
+    </div>
+    <p id="news-count" class="font-pixel text-xl uppercase text-black">
+      {sortedNews.length} {sortedNews.length === 1 ? 'post' : 'posts'}
+    </p>
   </header>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    {sortedNews.map((item: any) => (
-      <article class="flex flex-col border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white h-full">
-        
-        {/* Card Header (Blue) */}
-        <div class="bg-focgers-blue border-b-4 border-black p-3 flex items-center justify-between">
-          <span class="font-pixel text-black text-sm uppercase font-bold">
-            {item.data.author || 'UNKNOWN'}
-          </span>
-          <span class="font-pixel text-black text-sm font-bold">
-            {new Date(item.data.pubDate).toISOString().split('T')[0]}
-          </span>
-        </div>
-        
-        {/* Card Body */}
-        <div class="p-5 flex flex-col flex-grow bg-yellow-50">
-          
-          {/* Renders unescaped HTML natively */}
-          <div 
-            class="font-sans text-base text-black mb-4 leading-snug line-clamp-4"
-            set:html={item.body}
-          />
-          
-          {/* Interactive Button (Yellow) */}
-          <div class="mt-auto pt-4 border-t-2 border-dashed border-black">
-            <a 
-              href={`/news/${item.id}`} 
-              class="btn-brutalist bg-focgers-yellow w-full text-center block text-sm mt-4"
-            >
-              READ POST &rarr;
-            </a>
-          </div>
-        </div>
+  {allTags.length > 0 && (
+    <div class="flex flex-wrap items-center gap-2 mb-8" role="group" aria-label="Filter posts by tag">
+      <button
+        type="button"
+        data-news-tag="ALL"
+        aria-pressed="true"
+        class="news-tag-btn btn-brutalist bg-black text-white px-4 py-1 text-sm"
+      >
+        All
+      </button>
+      {allTags.map((tag) => (
+        <button
+          type="button"
+          data-news-tag={tag.toLowerCase()}
+          aria-pressed="false"
+          class="news-tag-btn btn-brutalist bg-white text-black px-4 py-1 text-sm"
+        >
+          #{tag}
+        </button>
+      ))}
+    </div>
+  )}
 
-      </article>
-    ))}
-  </div>
+  {sortedNews.length === 0 ? (
+    <div class="border-4 border-black bg-focgers-yellow p-8 text-center font-pixel text-2xl uppercase shadow-[4px_4px_0_0_#1C1917]">
+      No posts published yet.
+    </div>
+  ) : (
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {sortedNews.map((item) => {
+        const displayDate = item.data.pubDate.toISOString().split('T')[0];
+        const previewText = item.data.excerpt || item.data.description;
+        const normalizedTags = item.data.tags.map((t) => t.toLowerCase()).join(',');
+
+        return (
+          <article
+            data-tags={normalizedTags}
+            class="news-card flex flex-col border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white h-full hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] transition-all"
+          >
+            <header class="bg-focgers-blue border-b-4 border-black p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="font-pixel text-white text-base uppercase font-bold block truncate">
+                  {item.data.author || 'FOCGERS'}
+                </span>
+                {item.data.authorHandle && (
+                  <span class="font-sans text-xs font-semibold text-white/90 block truncate">
+                    @{item.data.authorHandle}
+                  </span>
+                )}
+              </div>
+              <span class="font-pixel text-white text-sm font-bold shrink-0">{displayDate}</span>
+            </header>
+
+            <div class="p-5 flex flex-col flex-grow bg-yellow-50">
+              <p class="font-sans text-base text-black mb-4 leading-relaxed whitespace-pre-line line-clamp-5 break-words flex-grow">
+                {previewText}
+              </p>
+
+              {item.data.tags.length > 0 && (
+                <div class="flex flex-wrap gap-1.5 mb-4">
+                  {item.data.tags.map((tag) => (
+                    <span class="border-2 border-black bg-white px-2 py-0.5 font-pixel text-xs uppercase text-black">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div class="mt-auto pt-4 border-t-2 border-dashed border-black flex items-center gap-2">
+                <a
+                  href={`/news/${item.id}`}
+                  class="btn-brutalist bg-focgers-yellow text-black text-center flex-grow text-sm py-2 px-3"
+                >
+                  Read Post ➔
+                </a>
+                {item.data.sourceUrl && (
+                  <a
+                    href={item.data.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn-brutalist bg-white text-black text-sm py-2 px-3 shrink-0"
+                  >
+                    Original ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  )}
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const buttons = Array.from(document.querySelectorAll('.news-tag-btn')) as HTMLButtonElement[];
+      const cards = Array.from(document.querySelectorAll('.news-card')) as HTMLElement[];
+      const countEl = document.getElementById('news-count');
+
+      if (buttons.length === 0 || cards.length === 0) return;
+
+      const applyTag = (selected: string) => {
+        buttons.forEach((btn) => {
+          const active = btn.dataset.newsTag === selected;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.classList.toggle('bg-black', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('bg-white', !active);
+          btn.classList.toggle('text-black', !active);
+        });
+
+        let visible = 0;
+        cards.forEach((card) => {
+          const tags = (card.dataset.tags || '').split(',').filter(Boolean);
+          const match = selected === 'ALL' || tags.includes(selected);
+          card.classList.toggle('hidden', !match);
+          if (match) visible++;
+        });
+
+        if (countEl) {
+          countEl.textContent = `${visible} ${visible === 1 ? 'post' : 'posts'}`;
+        }
+      };
+
+      buttons.forEach((btn) => {
+        btn.onclick = () => applyTag(btn.dataset.newsTag || 'ALL');
+      });
+    });
+  </script>
 </BaseLayout>

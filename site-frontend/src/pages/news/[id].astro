@@ -3,34 +3,73 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BackButton from '../../components/BackButton.astro';
 
-// 1. Generate paths
 export async function getStaticPaths() {
-  const newsItems = await getCollection('news');
-  return newsItems.map(item => ({
+  const newsItems = await getCollection('news', ({ data }) => !data.draft);
+  return newsItems.map((item) => ({
     params: { id: item.id },
     props: { item },
   }));
 }
 
-// 2. Extract content
 const { item } = Astro.props;
 const { Content } = await render(item);
+const displayDate = item.data.pubDate.toISOString().split('T')[0];
+const metaDescription = (item.data.description || item.data.excerpt || '').slice(0, 155);
+const isXPost = item.data.sourceName === 'X' || Boolean(item.data.postId);
 ---
 
-<BaseLayout>
+<BaseLayout title={item.data.title} description={metaDescription} type="article">
   <div class="max-w-3xl mx-auto w-full">
-    
-    <BackButton />
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <BackButton />
+      {item.data.sourceUrl && (
+        <a
+          href={item.data.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-brutalist bg-focgers-yellow text-black text-base px-4 py-2"
+        >
+          Open Original{item.data.sourceName ? ` on ${item.data.sourceName}` : ''} ↗
+        </a>
+      )}
+    </div>
 
-    <article class="bg-focgers-blue p-6 border-4 border-black shadow-[4px_4px_0_0_#1C1917] flex justify-center w-full">
-      
-      <div class="w-full max-w-[550px]">
-        <Content />
+    <article class="border-4 border-black bg-white shadow-[6px_6px_0_0_#1C1917] overflow-hidden">
+      <header class="bg-focgers-blue border-b-4 border-black p-6 text-white">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+          <div>
+            <h1 class="font-pixel text-3xl md:text-4xl uppercase leading-tight">
+              {item.data.title}
+            </h1>
+            {item.data.authorHandle && (
+              <p class="font-sans text-sm font-semibold text-white/90 mt-1">
+                @{item.data.authorHandle}
+              </p>
+            )}
+          </div>
+          <span class="font-pixel text-lg shrink-0">{displayDate}</span>
+        </div>
+
+        {item.data.tags.length > 0 && (
+          <div class="flex flex-wrap gap-2">
+            {item.data.tags.map((tag) => (
+              <span class="border-2 border-black bg-focgers-yellow text-black px-2 py-0.5 font-pixel text-sm uppercase">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div class="p-6 md:p-8 flex justify-center bg-blue-50">
+        <div class="w-full max-w-[560px] font-sans text-black prose prose-slate prose-a:text-focgers-blue prose-a:font-bold">
+          <Content />
+        </div>
       </div>
-      
     </article>
-    
   </div>
 
-  <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+  {isXPost && (
+    <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+  )}
 </BaseLayout>

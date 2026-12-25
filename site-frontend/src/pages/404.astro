@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page Not Found" description="This signal could not be found on Focgers Hub.">
+  <div class="max-w-2xl mx-auto my-12 border-4 border-black bg-white shadow-[8px_8px_0_0_#1C1917] p-8 md:p-12 text-center">
+    <div class="inline-block bg-focgers-yellow border-4 border-black px-4 py-1 font-pixel text-2xl mb-4">
+      ERROR 404
+    </div>
+    <h1 class="heading-brutalist mb-4">Signal Lost</h1>
+    <p class="font-sans text-lg text-slate-800 mb-8">
+      The page you tried to reach does not exist or has moved.
+    </p>
+    <div class="flex flex-wrap items-center justify-center gap-4">
+      <a href="/" class="btn-brutalist bg-focgers-blue text-black">Home ➔</a>
+      <a href="/podcasts" class="btn-brutalist bg-focgers-pink text-black">Podcasts ➔</a>
+      <a href="/news" class="btn-brutalist bg-focgers-yellow text-black">News Feed ➔</a>
+    </div>
+  </div>
+</BaseLayout>

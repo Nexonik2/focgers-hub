@@ -1,247 +1,454 @@
 ---
-// src/components/GlobalAudioPlayer.astro
+// Persistent global audio player across Astro View Transitions
 ---
-<div 
-  id="global-audio-player" 
+<div
+  id="global-audio-player"
   transition:persist="global-player"
-  class="fixed bottom-0 left-0 w-full bg-focgers-pink border-t-4 border-black z-[100] translate-y-[100%] transition-transform duration-300 ease-in-out font-pixel shadow-[0_-4px_0_0_#1C1917]"
+  aria-hidden="true"
+  class="fixed bottom-0 left-0 w-full bg-focgers-pink border-t-4 border-black z-[100] translate-y-[100%] invisible pointer-events-none transition-transform duration-300 ease-in-out font-pixel shadow-[0_-4px_0_0_#1C1917]"
 >
-  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-3 md:gap-4">
-    
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-3">
     <div class="flex items-center gap-3 w-full">
-      <span id="gap-current-time" class="text-xs font-sans text-black font-bold w-10 text-right shrink-0">0:00</span>
-      <div class="relative flex-grow h-4 flex items-center">
-        <input type="range" id="gap-progress" class="w-full h-2 bg-white border-2 border-black appearance-none cursor-pointer accent-focgers-blue relative z-10" value="0" min="0" max="100">
-        <div id="gap-chapters-container" class="absolute top-0 left-0 w-full h-full pointer-events-none z-20 flex items-center"></div>
+      <span id="gap-current-time" class="text-xs font-sans text-black font-bold w-11 text-right shrink-0">0:00</span>
+      <div class="relative flex-grow h-5 flex items-center">
+        <input
+          type="range"
+          id="gap-progress"
+          aria-label="Episode playback progress"
+          class="w-full h-2.5 bg-white border-2 border-black appearance-none cursor-pointer accent-focgers-blue relative z-10"
+          value="0"
+          min="0"
+          max="100"
+          step="0.1"
+        />
+        <div
+          id="gap-chapters-container"
+          class="absolute top-0 left-0 w-full h-full pointer-events-none z-20 flex items-center"
+        ></div>
       </div>
-      <span id="gap-duration" class="text-xs font-sans text-black font-bold w-10 shrink-0">0:00</span>
-      <button id="gap-close" class="btn-brutalist bg-white px-3 py-1 text-sm shrink-0 ml-2">
+      <span id="gap-duration" class="text-xs font-sans text-black font-bold w-11 shrink-0">0:00</span>
+      <button
+        id="gap-close"
+        type="button"
+        class="btn-brutalist bg-white text-black px-3 py-1 text-sm shrink-0 ml-1"
+      >
         CLOSE
       </button>
     </div>
 
-    <div class="flex flex-wrap items-center justify-center md:justify-between gap-y-3 gap-x-6 w-full">
-      
-      <div class="flex items-center justify-start min-w-0 max-w-[250px] md:max-w-sm w-full md:w-auto">
+    <div class="flex flex-wrap items-center justify-center md:justify-between gap-y-2 gap-x-6 w-full">
+      <div class="flex items-center justify-start min-w-0 max-w-full md:max-w-sm w-full md:w-auto">
         <div class="flex flex-col items-start w-full overflow-hidden">
-          <span class="text-xs uppercase tracking-widest font-bold text-black/70 mb-1">Now Playing</span>
-          <span id="gap-title" class="block w-full text-black font-bold truncate text-sm md:text-base text-left">No Episode Selected</span>
+          <div class="flex items-center gap-2 w-full">
+            <span class="text-xs uppercase tracking-widest font-bold text-black/70 shrink-0">Now Playing</span>
+            <span id="gap-chapter-label" class="text-xs font-sans font-semibold text-black/80 truncate hidden"></span>
+          </div>
+          <span id="gap-title" class="block w-full text-black font-bold truncate text-base md:text-lg text-left">
+            No Episode Selected
+          </span>
         </div>
       </div>
-      
-      <div class="flex justify-center items-center gap-3 shrink-0">
-        <button id="gap-skip-back" class="btn-brutalist bg-white px-2 py-1 text-xs shrink-0">
+
+      <div class="flex justify-center items-center gap-2 sm:gap-3 shrink-0">
+        <button
+          id="gap-skip-back"
+          type="button"
+          class="btn-brutalist bg-white text-black px-2.5 py-1 text-sm shrink-0"
+          aria-label="Skip back 30 seconds"
+        >
           -30s
         </button>
-        <button id="gap-play-pause" class="btn-brutalist w-10 h-10 shrink-0 bg-focgers-yellow flex items-center justify-center text-lg">
-          ▶
+        <button
+          id="gap-play-pause"
+          type="button"
+          class="btn-brutalist w-11 h-11 shrink-0 bg-focgers-yellow text-black flex items-center justify-center text-xl p-0"
+          aria-label="Play episode"
+        >
+          <svg id="gap-icon-play" aria-hidden="true" class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <svg id="gap-icon-pause" aria-hidden="true" class="w-5 h-5 fill-current hidden" viewBox="0 0 24 24">
+            <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+          </svg>
         </button>
-        <button id="gap-skip-forward" class="btn-brutalist bg-white px-2 py-1 text-xs shrink-0">
+        <button
+          id="gap-skip-forward"
+          type="button"
+          class="btn-brutalist bg-white text-black px-2.5 py-1 text-sm shrink-0"
+          aria-label="Skip forward 10 seconds"
+        >
           +10s
         </button>
+        <button
+          id="gap-speed"
+          type="button"
+          class="btn-brutalist bg-white text-black px-2.5 py-1 text-sm shrink-0 min-w-[3.25rem]"
+          aria-label="Cycle playback speed"
+        >
+          1x
+        </button>
       </div>
 
-      <div class="flex items-center justify-center gap-2 shrink-0">
-        <span class="text-xs font-bold">VOL</span>
-        <input type="range" id="gap-volume" class="w-20 h-2 bg-white border-2 border-black appearance-none cursor-pointer accent-focgers-blue" value="100" min="0" max="100">
+      <div class="hidden sm:flex items-center justify-center gap-2 shrink-0">
+        <label for="gap-volume" class="text-sm font-bold text-black">VOL</label>
+        <input
+          type="range"
+          id="gap-volume"
+          aria-label="Volume"
+          class="w-20 h-2 bg-white border-2 border-black appearance-none cursor-pointer accent-focgers-blue"
+          value="100"
+          min="0"
+          max="100"
+        />
       </div>
-
     </div>
   </div>
-  
+
   <audio id="gap-audio-element" preload="metadata"></audio>
 </div>
 
 <script>
-  // Strict Global Window Interface
-  declare global {
-    interface Window {
-      FOCGPEDIA_PLAYER_INIT?: boolean;
-    }
+  interface ChapterItem {
+    title: string;
+    timestamp: number;
+    label?: string;
   }
 
-  // Enforce execution wrapping for Astro view transitions
+  interface SavedAudioState {
+    episodeId: string;
+    currentTime: number;
+    title: string;
+    audioUrl: string;
+    chapters: ChapterItem[];
+    playbackRate?: number;
+    dismissed?: boolean;
+  }
+
+  const STORAGE_KEY = 'focgers_audio_state';
+  const LEGACY_STORAGE_KEY = 'focgpedia_audio_state';
+  const PLAYBACK_RATES = [1, 1.25, 1.5, 2];
+
+  const syncBodyPadding = () => {
+    const playerContainer = document.getElementById('global-audio-player');
+    const isOpen = Boolean(playerContainer && !playerContainer.classList.contains('translate-y-[100%]'));
+    document.body.classList.toggle('audio-player-open', isOpen);
+  };
+
   document.addEventListener('astro:page-load', () => {
-    
-    // Initialization guard
-    if (window.FOCGPEDIA_PLAYER_INIT) return;
-    window.FOCGPEDIA_PLAYER_INIT = true;
+    // Re-apply body padding after every Astro View Transition DOM swap
+    syncBodyPadding();
+
+    if (window.FOCGERS_PLAYER_INIT) return;
+    window.FOCGERS_PLAYER_INIT = true;
 
     const playerContainer = document.getElementById('global-audio-player');
-    const audioEl = document.getElementById('gap-audio-element') as HTMLAudioElement;
-    const playPauseBtn = document.getElementById('gap-play-pause');
+    const audioEl = document.getElementById('gap-audio-element') as HTMLAudioElement | null;
+    const playPauseBtn = document.getElementById('gap-play-pause') as HTMLButtonElement | null;
     const titleEl = document.getElementById('gap-title');
-    const closeBtn = document.getElementById('gap-close');
-    const progressEl = document.getElementById('gap-progress') as HTMLInputElement;
+    const chapterLabelEl = document.getElementById('gap-chapter-label');
+    const closeBtn = document.getElementById('gap-close') as HTMLButtonElement | null;
+    const progressEl = document.getElementById('gap-progress') as HTMLInputElement | null;
     const currentTimeEl = document.getElementById('gap-current-time');
     const durationEl = document.getElementById('gap-duration');
-    const skipBackBtn = document.getElementById('gap-skip-back');
-    const skipForwardBtn = document.getElementById('gap-skip-forward');
-    const volumeEl = document.getElementById('gap-volume') as HTMLInputElement;
+    const skipBackBtn = document.getElementById('gap-skip-back') as HTMLButtonElement | null;
+    const skipForwardBtn = document.getElementById('gap-skip-forward') as HTMLButtonElement | null;
+    const speedBtn = document.getElementById('gap-speed') as HTMLButtonElement | null;
+    const volumeEl = document.getElementById('gap-volume') as HTMLInputElement | null;
     const chaptersContainer = document.getElementById('gap-chapters-container');
 
-    // Strict Typing
+    if (!playerContainer || !audioEl) return;
+
     let currentEpisodeId: string | null = null;
-    let currentChapters: { title: string, timestamp: number }[] = [];
+    let currentChapters: ChapterItem[] = [];
+    let currentPlaybackRate = 1;
+    let isDismissed = true;
+    let pendingSeekTime: number | null = null;
+
+    const hasValidDuration = (): boolean => Number.isFinite(audioEl.duration) && audioEl.duration > 0;
 
     const formatTime = (time: number): string => {
-      if (isNaN(time)) return "0:00";
-      const mins = Math.floor(time / 60);
-      const secs = Math.floor(time % 60);
+      if (!Number.isFinite(time) || time < 0) return '0:00';
+      const total = Math.floor(time);
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      if (hrs > 0) {
+        return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      }
       return `${mins}:${secs.toString().padStart(2, '0')}`;
     };
 
-    const showPlayer = () => playerContainer?.classList.remove('translate-y-[100%]');
-    const hidePlayer = () => playerContainer?.classList.add('translate-y-[100%]');
-
-    const togglePlayState = () => {
-      if (audioEl.paused) {
-        audioEl.play();
-        if (playPauseBtn) playPauseBtn.innerText = '⏸';
-      } else {
-        audioEl.pause();
-        if (playPauseBtn) playPauseBtn.innerText = '▶';
+    const persistState = (dismissedOverride?: boolean) => {
+      if (!currentEpisodeId || !audioEl.src) return;
+      if (dismissedOverride !== undefined) isDismissed = dismissedOverride;
+      const payload: SavedAudioState = {
+        episodeId: currentEpisodeId,
+        currentTime: Number.isFinite(audioEl.currentTime) ? audioEl.currentTime : 0,
+        title: titleEl?.textContent || '',
+        audioUrl: audioEl.src,
+        chapters: currentChapters,
+        playbackRate: currentPlaybackRate,
+        dismissed: isDismissed,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // Ignore storage quota or private-mode errors
       }
     };
 
-    if (playPauseBtn) playPauseBtn.addEventListener('click', togglePlayState);
-    
-    if (closeBtn) {
-      closeBtn.addEventListener('click', () => {
-        audioEl.pause();
-        if (playPauseBtn) playPauseBtn.innerText = '▶';
-        hidePlayer();
-      });
-    }
+    const showPlayer = () => {
+      isDismissed = false;
+      playerContainer.classList.remove('translate-y-[100%]', 'invisible', 'pointer-events-none');
+      playerContainer.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('audio-player-open');
+    };
 
-    if (skipBackBtn) {
-      skipBackBtn.addEventListener('click', () => {
-        audioEl.currentTime = Math.max(0, audioEl.currentTime - 30);
-      });
-    }
+    const hidePlayer = () => {
+      isDismissed = true;
+      playerContainer.classList.add('translate-y-[100%]', 'invisible', 'pointer-events-none');
+      playerContainer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('audio-player-open');
+    };
 
-    if (skipForwardBtn) {
-      skipForwardBtn.addEventListener('click', () => {
-        audioEl.currentTime = Math.min(audioEl.duration, audioEl.currentTime + 10);
-      });
-    }
+    const updatePlayButtonUi = () => {
+      if (!playPauseBtn) return;
+      const playIcon = document.getElementById('gap-icon-play');
+      const pauseIcon = document.getElementById('gap-icon-pause');
+      const isPaused = audioEl.paused;
+      playIcon?.classList.toggle('hidden', !isPaused);
+      pauseIcon?.classList.toggle('hidden', isPaused);
+      playPauseBtn.setAttribute('aria-label', isPaused ? 'Play episode' : 'Pause episode');
+    };
 
-    if (volumeEl) {
-      volumeEl.addEventListener('input', (e) => {
-        const target = e.target as HTMLInputElement;
-        audioEl.volume = parseFloat(target.value) / 100;
-      });
-    }
+    const applyPlaybackRate = (rate: number) => {
+      currentPlaybackRate = rate;
+      audioEl.playbackRate = rate;
+      if (speedBtn) {
+        speedBtn.textContent = `${rate}x`;
+      }
+    };
 
-    // Intercept event and extract payload
-    document.addEventListener('play-podcast', (e: Event) => {
-      const customEvent = e as CustomEvent;
-      const { audioUrl, title, episodeId, chapters, seekTime } = customEvent.detail;
-      
-      const isNewEpisode = currentEpisodeId !== episodeId;
-      
-      if (isNewEpisode) {
-        currentEpisodeId = episodeId;
-        audioEl.src = audioUrl;
-        
-        if (titleEl) {
-          titleEl.innerText = title;
-        }
-        
-        currentChapters = Array.isArray(chapters) ? chapters : [];
-        audioEl.load();
-        
-        if (seekTime !== undefined) {
-          audioEl.addEventListener('loadedmetadata', function onMeta() {
-            audioEl.currentTime = seekTime;
-            audioEl.removeEventListener('loadedmetadata', onMeta);
-          });
-        }
-      } else {
-        if (seekTime !== undefined) {
-          audioEl.currentTime = seekTime;
+    const updateActiveChapterLabel = () => {
+      if (!chapterLabelEl) return;
+      if (currentChapters.length === 0) {
+        chapterLabelEl.textContent = '';
+        chapterLabelEl.classList.add('hidden');
+        return;
+      }
+      const now = audioEl.currentTime;
+      let active: ChapterItem | null = null;
+      for (const ch of currentChapters) {
+        if (now >= ch.timestamp) {
+          active = ch;
         }
       }
-      
+      if (active) {
+        chapterLabelEl.textContent = `• ${active.title}`;
+        chapterLabelEl.classList.remove('hidden');
+      } else {
+        chapterLabelEl.textContent = '';
+        chapterLabelEl.classList.add('hidden');
+      }
+    };
+
+    const renderChapters = () => {
+      if (!chaptersContainer) return;
+      chaptersContainer.innerHTML = '';
+      if (!hasValidDuration() || currentChapters.length === 0) return;
+
+      for (const chapter of currentChapters) {
+        if (chapter.timestamp < 0 || chapter.timestamp > audioEl.duration) continue;
+        const percent = (chapter.timestamp / audioEl.duration) * 100;
+        const marker = document.createElement('button');
+        marker.type = 'button';
+        marker.className =
+          'absolute h-4 w-2 bg-focgers-yellow border border-black cursor-pointer pointer-events-auto hover:bg-white transition-colors z-30 p-0';
+        marker.style.left = `calc(${percent}% - 4px)`;
+        const label = `${chapter.label || formatTime(chapter.timestamp)} — ${chapter.title}`;
+        marker.title = label;
+        marker.setAttribute('aria-label', `Jump to ${label}`);
+
+        marker.addEventListener('click', (e) => {
+          e.stopPropagation();
+          audioEl.currentTime = chapter.timestamp;
+          updateActiveChapterLabel();
+          persistState();
+        });
+
+        marker.addEventListener('mouseenter', () => {
+          if (chapterLabelEl) {
+            chapterLabelEl.textContent = `• ${chapter.title}`;
+            chapterLabelEl.classList.remove('hidden');
+          }
+        });
+        marker.addEventListener('mouseleave', updateActiveChapterLabel);
+
+        chaptersContainer.appendChild(marker);
+      }
+    };
+
+    audioEl.addEventListener('play', updatePlayButtonUi);
+    audioEl.addEventListener('pause', () => {
+      updatePlayButtonUi();
+      persistState();
+    });
+    audioEl.addEventListener('ended', () => {
+      updatePlayButtonUi();
+      persistState();
+    });
+
+    playPauseBtn?.addEventListener('click', () => {
+      if (!audioEl.src) return;
+      if (audioEl.paused) {
+        audioEl.play().catch((err) => console.error('Playback prevented:', err));
+      } else {
+        audioEl.pause();
+      }
+    });
+
+    closeBtn?.addEventListener('click', () => {
+      audioEl.pause();
+      hidePlayer();
+      persistState(true);
+    });
+
+    skipBackBtn?.addEventListener('click', () => {
+      audioEl.currentTime = Math.max(0, audioEl.currentTime - 30);
+      updateActiveChapterLabel();
+      persistState();
+    });
+
+    skipForwardBtn?.addEventListener('click', () => {
+      if (!hasValidDuration()) return;
+      audioEl.currentTime = Math.min(audioEl.duration, audioEl.currentTime + 10);
+      updateActiveChapterLabel();
+      persistState();
+    });
+
+    speedBtn?.addEventListener('click', () => {
+      const idx = PLAYBACK_RATES.indexOf(currentPlaybackRate);
+      const nextRate = PLAYBACK_RATES[(idx + 1) % PLAYBACK_RATES.length];
+      applyPlaybackRate(nextRate);
+      persistState();
+    });
+
+    volumeEl?.addEventListener('input', (e) => {
+      const target = e.target as HTMLInputElement;
+      audioEl.volume = Math.max(0, Math.min(1, parseFloat(target.value) / 100));
+    });
+
+    document.addEventListener('play-podcast', (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      const { audioUrl, title, episodeId, chapters, seekTime } = detail;
+      if (!audioUrl || !episodeId) return;
+
+      const hasSeek = typeof seekTime === 'number' && Number.isFinite(seekTime);
+      const isNewEpisode = currentEpisodeId !== episodeId;
+
+      if (isNewEpisode) {
+        currentEpisodeId = episodeId;
+        currentChapters = Array.isArray(chapters) ? chapters : [];
+        pendingSeekTime = hasSeek ? Math.max(0, seekTime) : null;
+        if (titleEl) titleEl.textContent = title || 'Untitled Episode';
+        if (progressEl) progressEl.value = '0';
+        if (currentTimeEl) currentTimeEl.textContent = '0:00';
+        if (durationEl) durationEl.textContent = '0:00';
+        if (chaptersContainer) chaptersContainer.innerHTML = '';
+
+        audioEl.src = audioUrl;
+        audioEl.playbackRate = currentPlaybackRate;
+        audioEl.load();
+      } else {
+        if (Array.isArray(chapters) && chapters.length > 0) {
+          currentChapters = chapters;
+        }
+        if (hasSeek) {
+          if (audioEl.readyState >= 1) {
+            audioEl.currentTime = Math.max(0, seekTime);
+          } else {
+            pendingSeekTime = Math.max(0, seekTime);
+          }
+        }
+        if (audioEl.readyState >= 1 && hasValidDuration()) {
+          renderChapters();
+        }
+      }
+
+      updateActiveChapterLabel();
       showPlayer();
-      audioEl.play().then(() => {
-        if (playPauseBtn) playPauseBtn.innerText = '⏸';
-      }).catch(err => console.error("Playback prevented by browser policy:", err));
+      persistState(false);
+
+      audioEl.play().catch((err) => {
+        if (err?.name !== 'AbortError') {
+          console.error('Playback prevented by browser policy:', err);
+        }
+        updatePlayButtonUi();
+      });
     });
 
     audioEl.addEventListener('timeupdate', () => {
-      if (currentTimeEl) currentTimeEl.innerText = formatTime(audioEl.currentTime);
-      if (audioEl.duration && progressEl) {
+      if (currentTimeEl) currentTimeEl.textContent = formatTime(audioEl.currentTime);
+      if (hasValidDuration() && progressEl) {
         progressEl.value = ((audioEl.currentTime / audioEl.duration) * 100).toString();
       }
+      updateActiveChapterLabel();
     });
 
     audioEl.addEventListener('loadedmetadata', () => {
-      if (durationEl) durationEl.innerText = formatTime(audioEl.duration);
-      
-      if (chaptersContainer) {
-        chaptersContainer.innerHTML = '';
-        if (currentChapters.length > 0 && audioEl.duration) {
-          currentChapters.forEach(chapter => {
-            const percent = (chapter.timestamp / audioEl.duration) * 100;
-            const marker = document.createElement('div');
-            marker.className = 'absolute h-4 w-1.5 bg-focgers-yellow border border-black cursor-pointer pointer-events-auto hover:bg-focgers-pink transition-colors z-30';
-            marker.style.left = `calc(${percent}% - 3px)`;
-            marker.title = `${chapter.title} - ${formatTime(chapter.timestamp)}`;
-            
-            marker.addEventListener('click', (e) => {
-              e.stopPropagation(); 
-              audioEl.currentTime = chapter.timestamp;
-            });
-            
-            chaptersContainer.appendChild(marker);
-          });
-        }
+      if (durationEl) durationEl.textContent = formatTime(audioEl.duration);
+      audioEl.playbackRate = currentPlaybackRate;
+      if (pendingSeekTime !== null) {
+        const safeTarget = hasValidDuration()
+          ? Math.min(pendingSeekTime, audioEl.duration)
+          : pendingSeekTime;
+        audioEl.currentTime = Math.max(0, safeTarget);
+        pendingSeekTime = null;
       }
+      renderChapters();
+      updateActiveChapterLabel();
     });
 
-    if (progressEl) {
-      progressEl.addEventListener('input', (e) => {
-        const target = e.target as HTMLInputElement;
-        const seekTime = (parseFloat(target.value) / 100) * audioEl.duration;
-        audioEl.currentTime = seekTime;
-      });
-    }
+    progressEl?.addEventListener('input', (e) => {
+      if (!hasValidDuration()) return;
+      const target = e.target as HTMLInputElement;
+      audioEl.currentTime = (parseFloat(target.value) / 100) * audioEl.duration;
+      updateActiveChapterLabel();
+      persistState();
+    });
 
     setInterval(() => {
       if (currentEpisodeId && !audioEl.paused) {
-        localStorage.setItem('focgpedia_audio_state', JSON.stringify({
-          episodeId: currentEpisodeId,
-          currentTime: audioEl.currentTime,
-          title: titleEl?.innerText || '',
-          audioUrl: audioEl.src,
-          chapters: currentChapters
-        }));
+        persistState();
       }
     }, 5000);
 
-    const savedState = localStorage.getItem('focgpedia_audio_state');
-    if (savedState) {
-      try {
-        const parsed = JSON.parse(savedState);
-        currentEpisodeId = parsed.episodeId;
-        audioEl.src = parsed.audioUrl;
-        
-        if (titleEl) {
-          titleEl.innerText = parsed.title;
+    // Restore prior session state (only re-open if not explicitly dismissed)
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as SavedAudioState;
+        if (parsed.episodeId && parsed.audioUrl) {
+          currentEpisodeId = parsed.episodeId;
+          currentChapters = Array.isArray(parsed.chapters) ? parsed.chapters : [];
+          isDismissed = Boolean(parsed.dismissed);
+          if (typeof parsed.playbackRate === 'number' && PLAYBACK_RATES.includes(parsed.playbackRate)) {
+            applyPlaybackRate(parsed.playbackRate);
+          }
+          if (titleEl) titleEl.textContent = parsed.title || 'Saved Episode';
+          pendingSeekTime =
+            typeof parsed.currentTime === 'number' && Number.isFinite(parsed.currentTime)
+              ? Math.max(0, parsed.currentTime)
+              : null;
+          audioEl.src = parsed.audioUrl;
+
+          if (!isDismissed) {
+            showPlayer();
+          }
         }
-        
-        currentChapters = parsed.chapters || [];
-        
-        audioEl.addEventListener('loadedmetadata', function onMetaLoad() {
-            audioEl.currentTime = parsed.currentTime;
-            audioEl.removeEventListener('loadedmetadata', onMetaLoad);
-        });
-        
-        showPlayer();
-      } catch (e) {
-        console.error("Failed to parse local audio state:", e);
       }
+    } catch (e) {
+      console.error('Failed to parse local audio state:', e);
     }
   });
 </script>

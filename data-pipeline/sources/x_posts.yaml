@@ -1,0 +1,23 @@
+# Curated X posts to ingest into site-frontend/src/content/news/
+# Add one entry per line: either a plain URL string or an object with url + tags.
+# Examples:
+#   - https://x.com/FOCGERS/status/1234567890
+#   - url: https://x.com/Nexonik/status/1234567890
+#     tags: [X, Analysis]
+
+posts:
+  - url: https://x.com/Nexonik/status/2064250816794329260
+    tags: [X, News]
+  - url: https://x.com/FOCGERS/status/2064317334282813913
+    tags: [X, News]
+  - url: https://x.com/FOCGERS/status/2063994497990549872
+    tags: [X, News]
+
+# Optional bookmark/curated RSS feeds (e.g. a free public Raindrop.io collection RSS).
+# X status URLs in these feeds are fetched via official oEmbed; non-X links become clean static News Feed cards.
+# Example:
+# rss_feeds:
+#   - url: https://bg.raindrop.io/rss/public/YOUR_COLLECTION_ID
+#     tags: [Curated, News]
+#     sourceName: Reading List
+rss_feeds: []

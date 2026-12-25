@@ -1,172 +1,266 @@
 ---
-// src/pages/index.astro
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ArticleCard from '../components/ArticleCard.astro';
 import PodcastCard from '../components/PodcastCard.astro';
-import NewsItem from '../components/NewsItem.astro';
-import Sandbox from '../components/Sandbox.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import { SITE } from '../config/site';
+import {
+  getChronologicalEpisodeNumber,
+  getPlainSummary,
+  resolveChapters,
+} from '../utils/podcasts';
 
-// Fetch and sort articles
-const allArticles = await getCollection('articles');
-const sortedArticles = allArticles.sort((a, b) => 
-  b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
-
-// Fetch and sort podcasts
 const allPodcasts = await getCollection('podcasts');
-const sortedPodcasts = allPodcasts.sort((a, b) => 
-  b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+const sortedPodcasts = allPodcasts.sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
 
-// Determine the Hero Item (Newest overall content)
-const latestArticle = sortedArticles[0];
 const latestPodcast = sortedPodcasts[0];
-let heroItem = null;
-let heroType = '';
+const recentPodcasts = sortedPodcasts.slice(1, 7);
 
-if (latestArticle && latestPodcast) {
-  if (latestArticle.data.pubDate.valueOf() > latestPodcast.data.pubDate.valueOf()) {
-    heroItem = latestArticle;
-    heroType = 'article';
-  } else {
-    heroItem = latestPodcast;
-    heroType = 'podcast';
-  }
-} else if (latestArticle) {
-  heroItem = latestArticle;
-  heroType = 'article';
-} else if (latestPodcast) {
-  heroItem = latestPodcast;
-  heroType = 'podcast';
-}
+const allArticles = await getCollection('articles', ({ data }) => !data.draft);
+const sortedArticles = allArticles.sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
 
-const heroLink = heroItem ? (heroType === 'article' ? `/articles/${heroItem.id}` : `/podcasts/${heroItem.id}`) : '#';
-const heroBadge = heroType === 'article' ? 'LATEST ARTICLE' : 'LATEST EPISODE';
-
-const allNews = await getCollection('news');
+const allNews = await getCollection('news', ({ data }) => !data.draft);
 const sortedNews = allNews
-  .sort((a, b) => new Date(b.data.pubDate).valueOf() - new Date(a.data.pubDate).valueOf())
-  .slice(0, 5); // Limits the feed to the 5 most recent items to prevent infinite scrolling
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 6);
 ---
 
-<BaseLayout>
-  <section class="mb-12">
-    {heroItem ? (
-      <a href={heroLink} class="block w-full border-4 border-black bg-focgers-blue p-6 md:p-8 shadow-[4px_4px_0_0_#1C1917] transition-transform hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917]">
-        {/* Changed md:items-center to md:items-stretch */}
-        <div class="flex flex-col-reverse md:flex-row justify-between items-start md:items-stretch gap-6">
-          
-          {/* Added flex column centering so text doesn't stick awkwardly to the top */}
-          <div class="space-y-4 flex-1 flex flex-col justify-center">
-            <div>
-              <span class="inline-block bg-focgers-yellow border-2 border-black px-3 py-1 font-pixel text-sm uppercase tracking-widest text-black">
-                {heroBadge}
-              </span>
-            </div>
-            <h1 class="font-pixel text-3xl md:text-5xl text-black leading-tight">
-              {heroItem.data.title}
-            </h1>
-            <p class="font-sans text-black text-lg line-clamp-3 bg-white/70 p-3 border-2 border-black">
-              {/* Force TS to accept the schema variance using an any cast */}
-              {heroType === 'article' ? (heroItem.data as any).description : (heroItem.data as any).summary}
-            </p>
-          </div>
-
-          {(heroItem.data as any).coverImage && (
-            <div class="w-full md:w-72 lg:w-80 aspect-video md:aspect-auto border-4 border-black overflow-hidden bg-black shrink-0 flex">
-              {/* MOVED COMMENT: Must be inside the parent node to prevent JSX compiler crashes */}
-              {/* Removed fixed aspect ratio on desktop, added flex to ensure child img scales */}
-              <img 
-                src={(heroItem.data as any).coverImage} 
-                alt={heroItem.data.title} 
-                class="w-full h-full object-cover" 
-                referrerpolicy="no-referrer" 
-              />
-            </div>
-          )}
-        </div>
+<BaseLayout description={SITE.description}>
+  <section class="border-4 border-black bg-white shadow-[4px_4px_0_0_#1C1917] px-5 py-3.5 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <p class="font-sans text-sm md:text-base font-medium text-slate-900">
+      Podcasts, builder interviews &amp; curated signals from the fully onchain gaming ecosystem.
+    </p>
+    <div class="flex flex-wrap items-center gap-3 font-pixel text-base uppercase shrink-0">
+      <a
+        href={SITE.links.applePodcasts}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+      >
+        Apple Podcasts ↗
       </a>
+      {SITE.links.spotify && (
+        <a
+          href={SITE.links.spotify}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+        >
+          Spotify ↗
+        </a>
+      )}
+      <a
+        href={SITE.links.x}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+      >
+        X / @FOCGERS ↗
+      </a>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    {latestPodcast ? (
+      <PodcastCard
+        podcast={latestPodcast}
+        episodeNumber={getChronologicalEpisodeNumber(latestPodcast, sortedPodcasts)}
+        totalEpisodes={sortedPodcasts.length}
+        badgeLabel="Latest Episode"
+      />
     ) : (
-      <div class="w-full h-64 bg-focgers-blue border-4 border-black flex items-center justify-center shadow-[4px_4px_0_0_#1C1917]">
-        <span class="font-pixel text-2xl text-black">NO CONTENT FOUND</span>
+      <div class="w-full h-56 bg-focgers-blue border-4 border-black flex items-center justify-center shadow-[4px_4px_0_0_#1C1917]">
+        <span class="font-pixel text-2xl text-black uppercase">No episodes found</span>
       </div>
     )}
   </section>
-  
-  <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
-    
-    <div class="lg:col-span-3 space-y-12">
 
+  <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+    <div class="lg:col-span-3 space-y-12 min-w-0">
       <section>
-        <h2 class="font-pixel text-3xl text-black mb-6 border-b-4 border-black pb-2 uppercase tracking-wide">Latest Pipeline Articles</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 border-b-4 border-black pb-2">
+          <h2 class="font-pixel text-3xl text-black uppercase tracking-wide">Recent Episodes</h2>
+          <a href="/podcasts" class="btn-brutalist bg-focgers-pink text-black px-4 py-1 text-base">
+            All {sortedPodcasts.length} Episodes ➔
+          </a>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {sortedArticles.map((post) => (
-            <ArticleCard article={post} />
-          ))}
+          {recentPodcasts.map((episode) => {
+            const epNumber = getChronologicalEpisodeNumber(episode, sortedPodcasts);
+            const displayDate = episode.data.pubDate.toISOString().split('T')[0];
+            const snippet = getPlainSummary(episode.data.summary, 140);
+            const chapters = resolveChapters(episode);
+            const chaptersJson = JSON.stringify(chapters).replace(/</g, '\\u003c');
+
+            return (
+              <article
+                data-podcast-card
+                class="border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white flex flex-col h-full hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] transition-all"
+              >
+                <script is:inline type="application/json" class="podcast-chapters-json" set:html={chaptersJson}></script>
+
+                <a href={`/podcasts/${episode.id}`} class="border-b-4 border-black aspect-video overflow-hidden bg-[#3E7CE9] block shrink-0">
+                  {episode.data.coverImage ? (
+                    <img
+                      src={episode.data.coverImage}
+                      alt={episode.data.title}
+                      class="w-full h-full object-contain p-2"
+                      loading="lazy"
+                      referrerpolicy="no-referrer"
+                    />
+                  ) : (
+                    <div class="w-full h-full flex items-center justify-center font-pixel text-xl text-black">
+                      EP {epNumber}
+                    </div>
+                  )}
+                </a>
+
+                <div class="p-4 flex flex-col flex-grow">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2 font-pixel text-sm uppercase">
+                    <div class="flex items-center gap-1.5">
+                      <span class="bg-focgers-yellow border-2 border-black px-1.5 py-0.5 text-black">
+                        EP {epNumber}
+                      </span>
+                      {episode.data.duration && (
+                        <span class="bg-gray-100 border-2 border-black px-1.5 py-0.5 text-black">
+                          {episode.data.duration}
+                        </span>
+                      )}
+                    </div>
+                    <span class="text-black">{displayDate}</span>
+                  </div>
+
+                  <h3 class="font-pixel text-xl leading-tight mb-2 line-clamp-2 text-black">
+                    <a href={`/podcasts/${episode.id}`} class="hover:text-focgers-blue transition-colors">
+                      {episode.data.title}
+                    </a>
+                  </h3>
+
+                  <p class="font-sans text-sm text-slate-800 line-clamp-3 mb-4 flex-grow">
+                    {snippet}
+                  </p>
+
+                  <div class="flex items-center gap-2 mt-auto">
+                    <button
+                      type="button"
+                      data-play-podcast
+                      data-audio-url={episode.data.audioUrl}
+                      data-title={episode.data.title}
+                      data-episode-id={episode.id}
+                      aria-label={`Play ${episode.data.title}`}
+                      class="btn-brutalist bg-focgers-pink text-black px-3 py-1.5 text-sm shrink-0"
+                    >
+                      ▶
+                    </button>
+                    <a
+                      href={`/podcasts/${episode.id}`}
+                      class="btn-brutalist bg-focgers-blue text-black text-sm px-3 py-1.5 flex-grow"
+                    >
+                      Listen ➔
+                    </a>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
-      <section>
-        <h2 class="font-pixel text-3xl text-black mb-6 border-b-4 border-black pb-2 uppercase tracking-wide">Latest Episode</h2>
-        {sortedPodcasts.length > 0 ? (
-          <PodcastCard podcast={sortedPodcasts[0]} totalEpisodes={sortedPodcasts.length} />
-        ) : (
-          <p class="font-pixel text-lg text-black">No podcasts found.</p>
-        )}
-      </section>
-
-      <section>
-         <h2 class="font-pixel text-3xl text-black mb-6 border-b-4 border-black pb-2 uppercase tracking-wide">The Sandbox</h2>
-         <Sandbox 
-            title="Demo Engine" 
-            embedUrl="/embeds/demo/index.html" 
-         />
-      </section>
-
+      {sortedArticles.length > 0 && (
+        <section>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6 border-b-4 border-black pb-2">
+            <h2 class="font-pixel text-3xl text-black uppercase tracking-wide">Latest Articles</h2>
+            <a href="/articles" class="btn-brutalist bg-focgers-blue text-black px-4 py-1 text-base">
+              All Articles ➔
+            </a>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {sortedArticles.slice(0, 6).map((post) => (
+              <ArticleCard article={post} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
 
-    <div class="lg:col-span-1">
-      {/* News Feed Container */}
-      <section class="border-4 border-black bg-focgers-yellow p-4 shadow-[6px_6px_0_0_#1C1917]">
-        <h2 class="font-pixel text-2xl uppercase mb-6 border-b-4 border-black pb-2">NEWS FEED</h2>
-        
-        <div class="flex flex-col gap-6">
+    <aside class="lg:col-span-1">
+      <section class="border-4 border-black bg-focgers-yellow p-4 shadow-[6px_6px_0_0_#1C1917] flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b-4 border-black pb-2">
+          <h2 class="font-pixel text-2xl uppercase text-black">News Feed</h2>
+          <span class="font-pixel text-xs uppercase bg-black text-white px-2 py-0.5">Live Log</span>
+        </div>
+
+        <div class="flex flex-col gap-4">
           {sortedNews.length === 0 ? (
             <div class="font-pixel text-lg text-black/70 uppercase">No signals detected.</div>
           ) : (
-            sortedNews.map(async (item) => {
-              const { Content } = await render(item);
-              
-              // Format date for the UI
-              const displayDate = new Date(item.data.pubDate).toLocaleDateString('en-US', {
+            sortedNews.map((item) => {
+              const displayDate = item.data.pubDate.toLocaleDateString('en-US', {
                 month: 'short',
-                day: 'numeric'
+                day: 'numeric',
               });
+              const previewText = item.data.excerpt || item.data.description;
 
               return (
-                <article class="bg-white border-4 border-black p-4 shadow-[4px_4px_0_0_#1C1917] flex flex-col h-full">
-                  <header class="flex justify-between items-center mb-3 font-pixel text-sm uppercase text-focgers-blue border-b-2 border-black pb-1">
-                    <span>{item.data.author}</span>
-                    <span>{displayDate}</span>
+                <article class="bg-white border-4 border-black p-4 shadow-[4px_4px_0_0_#1C1917] flex flex-col">
+                  <header class="flex justify-between items-start gap-2 mb-2 font-pixel text-sm uppercase text-focgers-blue border-b-2 border-black pb-1">
+                    <span class="truncate">
+                      {item.data.authorHandle ? `@${item.data.authorHandle}` : item.data.author || 'FOCGERS'}
+                    </span>
+                    <span class="shrink-0 text-black">{displayDate}</span>
                   </header>
-                  
-                  {/* Truncated Text */}
-                  <div class="text-black overflow-hidden break-words line-clamp-4 text-sm mb-4 flex-grow">
-                    <Content />
-                  </div>
 
-                  {/* NEW: Routing Button */}
-                  <a href={`/news/${item.id}`} class="btn-brutalist bg-focgers-pink">
-                    READ POST ➔
-                  </a>
+                  <p class="font-sans text-sm text-black leading-snug whitespace-pre-line line-clamp-4 mb-3 break-words">
+                    {previewText}
+                  </p>
+
+                  {item.data.tags.length > 0 && (
+                    <div class="flex flex-wrap gap-1 mb-3">
+                      {item.data.tags.slice(0, 3).map((tag) => (
+                        <span class="border border-black bg-blue-50 px-1.5 py-0.5 font-pixel text-xs uppercase text-black">
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div class="flex items-center gap-2 mt-auto">
+                    <a
+                      href={`/news/${item.id}`}
+                      class="btn-brutalist bg-focgers-pink text-black px-3 py-1 text-sm flex-grow"
+                    >
+                      Read Post ➔
+                    </a>
+                    {item.data.sourceUrl && (
+                      <a
+                        href={item.data.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Open original post"
+                        class="btn-brutalist bg-white text-black px-2.5 py-1 text-sm shrink-0"
+                      >
+                        ↗
+                      </a>
+                    )}
+                  </div>
                 </article>
               );
             })
           )}
         </div>
-      </section>
-    </div>
 
+        <a
+          href="/news"
+          class="btn-brutalist bg-black text-white hover:bg-focgers-blue hover:text-black w-full text-base py-2"
+        >
+          View All News ➔
+        </a>
+      </section>
+    </aside>
   </div>
 </BaseLayout>

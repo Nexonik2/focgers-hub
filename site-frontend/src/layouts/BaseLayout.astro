@@ -1,78 +1,245 @@
 ---
-// src/layouts/BaseLayout.astro
+import { getCollection } from 'astro:content';
 import { ClientRouter } from 'astro:transitions';
 import GlobalAudioPlayer from '../components/GlobalAudioPlayer.astro';
+import { SITE } from '../config/site';
 import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+}
+
+const {
+  title,
+  description = SITE.description,
+  image = SITE.defaultOgImage,
+  type = 'website',
+} = Astro.props;
+
+const pageTitle = title ? `${title} | ${SITE.name}` : SITE.name;
+const siteOrigin = Astro.site ?? new URL(SITE.url);
+const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
+const ogImageUrl = new URL(image, siteOrigin).toString();
+
+const publishedArticles = await getCollection('articles', ({ data }) => !data.draft);
+const hasArticles = publishedArticles.length > 0;
+
+const pathname = Astro.url.pathname;
+const isActive = (prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 ---
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Focgpedia MVP</title>
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={SITE.name}
+      href={new URL('/rss.xml', siteOrigin).toString()}
+    />
+
+    <!-- Open Graph -->
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+
+    <!-- X / Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
     <ClientRouter />
   </head>
-  <body class="bg-gray-50 text-gray-900 font-sans min-h-screen flex flex-col">
-
+  <body class="bg-blue-50 text-slate-900 font-sans min-h-screen flex flex-col">
     <header class="bg-white border-b-4 border-black sticky top-0 z-50 shadow-[0_4px_0_0_#1C1917]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-20">
-        
-        <a href="/" class="flex items-center gap-3 group">
-          <img 
-            src="/images/logo.jpg" 
-            alt="Focgpedia Logo" 
+        <a href="/" class="flex items-center gap-3 group shrink-0">
+          <img
+            src="/images/logo.jpg"
+            alt="Focgers Hub Logo"
             class="w-12 h-12 border-4 border-black object-cover"
           />
-          <span class="font-pixel text-3xl md:text-4xl font-bold tracking-widest text-black">FOCGPEDIA</span>
+          <span class="font-pixel text-3xl md:text-4xl font-bold tracking-widest text-black">
+            {SITE.wordmark}
+          </span>
         </a>
 
-        <nav class="hidden md:flex items-center gap-6 font-pixel text-xl uppercase font-bold">
-          <a href="/articles" class="btn-brutalist bg-focgers-blue">
-            Articles
-          </a>
-          <a href="/podcasts" class="btn-brutalist bg-focgers-pink">
+        <nav
+          aria-label="Primary"
+          class="hidden md:flex items-center gap-4 font-pixel text-xl uppercase font-bold"
+        >
+          {hasArticles && (
+            <a
+              href="/articles"
+              class:list={[
+                'btn-brutalist bg-focgers-blue text-black',
+                isActive('/articles') && 'ring-4 ring-black ring-offset-2',
+              ]}
+            >
+              Articles
+            </a>
+          )}
+          <a
+            href="/podcasts"
+            class:list={[
+              'btn-brutalist bg-focgers-pink text-black',
+              isActive('/podcasts') && 'ring-4 ring-black ring-offset-2',
+            ]}
+          >
             Podcasts
           </a>
-          <a href="/news" class="btn-brutalist bg-focgers-yellow">
+          <a
+            href="/news"
+            class:list={[
+              'btn-brutalist bg-focgers-yellow text-black',
+              isActive('/news') && 'ring-4 ring-black ring-offset-2',
+            ]}
+          >
             News Feed
           </a>
         </nav>
 
-        <button id="mobile-menu-toggle" class="md:hidden bg-focgers-yellow text-black border-2 border-black px-3 py-1 font-pixel text-lg active:translate-y-1 shadow-[2px_2px_0_0_#1C1917] active:shadow-none transition-all cursor-pointer">
+        <button
+          id="mobile-menu-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          class="md:hidden bg-focgers-yellow text-black border-4 border-black px-3 py-1 font-pixel text-xl active:translate-y-1 shadow-[3px_3px_0_0_#1C1917] active:shadow-none transition-all cursor-pointer uppercase"
+        >
           MENU
         </button>
       </div>
+
+      <nav
+        id="mobile-menu"
+        aria-label="Mobile"
+        class="hidden md:hidden border-t-4 border-black bg-white px-4 py-4"
+      >
+        <div class="flex flex-col gap-3 font-pixel text-xl uppercase font-bold">
+          {hasArticles && (
+            <a
+              href="/articles"
+              class:list={[
+                'btn-brutalist w-full bg-focgers-blue text-black',
+                isActive('/articles') && 'ring-4 ring-black ring-offset-2',
+              ]}
+            >
+              Articles
+            </a>
+          )}
+          <a
+            href="/podcasts"
+            class:list={[
+              'btn-brutalist w-full bg-focgers-pink text-black',
+              isActive('/podcasts') && 'ring-4 ring-black ring-offset-2',
+            ]}
+          >
+            Podcasts
+          </a>
+          <a
+            href="/news"
+            class:list={[
+              'btn-brutalist w-full bg-focgers-yellow text-black',
+              isActive('/news') && 'ring-4 ring-black ring-offset-2',
+            ]}
+          >
+            News Feed
+          </a>
+        </div>
+      </nav>
     </header>
 
     <main class="flex-grow max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-6 md:py-8 lg:py-10 w-full">
       <slot />
     </main>
 
-    <footer class="w-full bg-gray-100 py-6 text-center text-gray-500 mt-auto border-t border-gray-200 text-sm">
-      <p>&copy; 2026 Focgpedia Prototyping. All systems nominal.</p>
+    <footer class="w-full bg-white py-6 mt-auto border-t-4 border-black text-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="font-pixel text-lg uppercase text-black">
+          &copy; {new Date().getFullYear()} {SITE.name}
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-4 font-pixel text-lg uppercase">
+          <a
+            href={SITE.links.applePodcasts}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+          >
+            Apple Podcasts ↗
+          </a>
+          {SITE.links.spotify && (
+            <a
+              href={SITE.links.spotify}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+            >
+              Spotify ↗
+            </a>
+          )}
+          <a
+            href={SITE.links.x}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+          >
+            X / @FOCGERS ↗
+          </a>
+          <a
+            href="/rss.xml"
+            class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+          >
+            RSS
+          </a>
+        </div>
+      </div>
     </footer>
 
     <GlobalAudioPlayer />
 
     <script>
-      // Executes on initial load and after every View Transition DOM swap
+      import '../scripts/podcastEvents';
+
       document.addEventListener('astro:page-load', () => {
-        
-        // 1. Local UI: Mobile Menu
         const toggleBtn = document.getElementById('mobile-menu-toggle');
         const mobileMenu = document.getElementById('mobile-menu');
 
         if (toggleBtn && mobileMenu) {
-          toggleBtn.onclick = () => {
-            mobileMenu.classList.toggle('hidden');
+          const closeMenu = () => {
+            mobileMenu.classList.add('hidden');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.textContent = 'MENU';
           };
+
+          toggleBtn.onclick = () => {
+            const isHidden = mobileMenu.classList.toggle('hidden');
+            toggleBtn.setAttribute('aria-expanded', String(!isHidden));
+            toggleBtn.textContent = isHidden ? 'MENU' : 'CLOSE';
+          };
+
+          mobileMenu.querySelectorAll('a').forEach((link) => {
+            link.addEventListener('click', closeMenu);
+          });
         }
 
-        // 2. Third-Party UI: Force X/Twitter widget to re-scan the DOM
-        if (window.twttr && window.twttr.widgets) {
+        if (window.twttr?.widgets) {
           window.twttr.widgets.load();
         }
       });
     </script>
-    
   </body>
 </html>
