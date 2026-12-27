@@ -17,6 +17,18 @@ YTD_PREFIX_RE = re.compile(r"^window\.YTD\.[^=]+=\s*")
 URL_RE = re.compile(r"(https?://[^\s<>\"']+)")
 TWEET_PART_RE = re.compile(r"(?:^|/)data/tweets(?:-part(\d+))?\.js$|^(?:tweets(?:-part(\d+))?\.js)$")
 ACCOUNT_FILE_RE = re.compile(r"(?:^|/)data/account\.js$|^account\.js$")
+MEDIA_URL_TEXT_RE = re.compile(r"(?:pic\.twitter\.com/|pic\.x\.com/)", re.IGNORECASE)
+
+
+def detect_tweet_has_media(tweet: dict) -> bool:
+    if not isinstance(tweet, dict):
+        return False
+    entities = tweet.get("entities") or {}
+    extended_entities = tweet.get("extended_entities") or {}
+    if (entities.get("media") or []) or (extended_entities.get("media") or []):
+        return True
+    raw_text = tweet.get("full_text") or tweet.get("text") or ""
+    return bool(MEDIA_URL_TEXT_RE.search(raw_text))
 
 
 def strip_ytd_prefix(raw_text: str) -> str:
@@ -281,6 +293,7 @@ def normalize_tweets(
                 "description": description,
                 "likes": safe_int(tweet.get("favorite_count")),
                 "retweets": safe_int(tweet.get("retweet_count")),
+                "hasMedia": detect_tweet_has_media(tweet),
             }
         )
 
@@ -379,6 +392,7 @@ def write_post_markdown(post: dict, tags: list[str], output_dir: str, force: boo
         "sourceName": "X",
         "likes": post["likes"],
         "retweets": post["retweets"],
+        "hasMedia": bool(post.get("hasMedia", False)),
         "tags": tags,
         "draft": bool(existing.get("draft", False)),
     }

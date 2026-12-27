@@ -1,0 +1,68 @@
+---
+interface TopicBarItem {
+  slug: string;
+  label: string;
+  count: number;
+}
+
+interface Props {
+  label?: string;
+  topics: TopicBarItem[];
+  activeSlug?: string;
+  class?: string;
+}
+
+const { label = 'Browse by Topic', topics, activeSlug, class: className } = Astro.props;
+---
+
+{topics.length > 0 && (
+  <details
+    aria-label={label}
+    class:list={[
+      'group border-4 border-black bg-white shadow-[4px_4px_0_0_#1C1917]',
+      className,
+    ]}
+  >
+    <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none px-4 py-3 flex items-center justify-between gap-3 hover:bg-blue-50 transition-colors">
+      <div class="flex items-center gap-2.5">
+        <span class="font-mono text-xs sm:text-sm font-bold uppercase tracking-wider text-black">
+          {label}
+        </span>
+        <span class="bg-black text-white px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none">
+          {topics.length}
+        </span>
+      </div>
+      <span class="border-2 border-black bg-focgers-yellow px-2.5 py-0.5 font-mono text-xs font-bold uppercase text-black">
+        <span class="group-open:hidden">+ Expand</span>
+        <span class="hidden group-open:inline">− Hide</span>
+      </span>
+    </summary>
+    <div class="border-t-4 border-black px-4 py-3.5 flex flex-wrap items-center gap-2 bg-white">
+      {topics.map((topic) => {
+        const isCurrent = Boolean(activeSlug && topic.slug === activeSlug);
+        return (
+          <a
+            href={`/topics/${topic.slug}/`}
+            aria-current={isCurrent ? 'page' : undefined}
+            class:list={[
+              'inline-flex items-center gap-1.5 border-2 border-black px-2.5 py-1 font-mono text-xs font-bold transition-colors',
+              isCurrent
+                ? 'bg-black text-white'
+                : 'bg-blue-50 hover:bg-focgers-yellow text-black',
+            ]}
+          >
+            <span>#{topic.label}</span>
+            <span
+              class:list={[
+                'px-1 text-[10px] leading-tight',
+                isCurrent ? 'bg-focgers-yellow text-black' : 'bg-black text-white',
+              ]}
+            >
+              {topic.count}
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  </details>
+)}

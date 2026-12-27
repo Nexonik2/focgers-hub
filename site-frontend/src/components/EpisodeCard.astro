@@ -1,0 +1,175 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import {
+  getEpisodeSeries,
+  getNarrativeHook,
+  getPlainSummary,
+  resolveChapters,
+} from '../utils/podcasts';
+import { extractTopicTags } from '../utils/topics';
+
+interface Props {
+  podcast: CollectionEntry<'podcasts'>;
+  episodeNumber: number;
+  headingTag?: 'h2' | 'h3';
+  class?: string;
+}
+
+const { podcast, episodeNumber, headingTag = 'h3', class: className } = Astro.props;
+const HeadingTag = headingTag;
+
+const series = getEpisodeSeries(podcast);
+const chapters = resolveChapters(podcast);
+const chaptersJson = JSON.stringify(chapters).replace(/</g, '\\u003c');
+const displayDate = podcast.data.pubDate.toISOString().split('T')[0];
+const narrativeHook = getNarrativeHook(podcast.data.summary, 200);
+const topics = extractTopicTags(`${podcast.data.title}\n${podcast.data.summary}`);
+const searchText = `${podcast.data.title} ${getPlainSummary(podcast.data.summary)} ${topics
+  .map((t) => t.label)
+  .join(' ')}`.toLowerCase();
+
+const DEFAULT_COVER = '/images/podcasts/podcast_cover.jpg';
+const hasCustomArtwork = Boolean(podcast.data.coverImage && podcast.data.coverImage !== DEFAULT_COVER);
+---
+
+<article
+  data-podcast-card
+  data-episode-card
+  data-episode-id={podcast.id}
+  data-series={series.id}
+  data-search-text={searchText}
+  class:list={[
+    'border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white flex flex-col h-full hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] transition-all',
+    className,
+  ]}
+>
+  <script is:inline type="application/json" class="podcast-chapters-json" set:html={chaptersJson}></script>
+
+  <div
+    data-card-header
+    class:list={[
+      'border-b-4 border-black p-3.5 flex items-start justify-between gap-2.5 shrink-0',
+      series.headerBgClass,
+      series.headerTextClass,
+    ]}
+  >
+    <div class="flex items-center gap-3 min-w-0">
+      {!hasCustomArtwork && (
+        <a href={`/podcasts/${podcast.id}`} tabindex="-1" aria-hidden="true" class="shrink-0">
+          <img
+            src={DEFAULT_COVER}
+            alt=""
+            width="44"
+            height="44"
+            class="w-11 h-11 border-2 border-black object-cover bg-white shadow-[2px_2px_0_0_#1C1917]"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+          />
+        </a>
+      )}
+      <div class="flex flex-col gap-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="bg-black text-white border-2 border-black px-2 py-0.5 font-mono text-xs font-bold uppercase">
+            EP {episodeNumber}
+          </span>
+          <span class="bg-white text-black border-2 border-black px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider truncate">
+            {series.label}
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
+          {podcast.data.duration && <span>{podcast.data.duration}</span>}
+          <span class="opacity-85">{displayDate}</span>
+        </div>
+      </div>
+    </div>
+
+    <span
+      data-now-playing-badge
+      class="hidden bg-black text-focgers-yellow border-2 border-black px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0"
+    >
+      NOW PLAYING
+    </span>
+  </div>
+
+  {hasCustomArtwork && (
+    <a
+      href={`/podcasts/${podcast.id}`}
+      data-card-cover
+      class="border-b-4 border-black aspect-video shrink-0 overflow-hidden bg-slate-900 block"
+    >
+      <img
+        src={podcast.data.coverImage}
+        alt={podcast.data.title}
+        class="w-full h-full object-cover"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+      />
+    </a>
+  )}
+
+  <div data-card-body class="p-4 sm:p-5 flex flex-col flex-grow min-w-0">
+    <HeadingTag class="font-display text-lg sm:text-xl font-bold leading-snug tracking-tight mb-2 line-clamp-2 text-black">
+      <a href={`/podcasts/${podcast.id}`} class="hover:text-focgers-blue transition-colors">
+        {podcast.data.title}
+      </a>
+    </HeadingTag>
+
+    <div class="flex-grow mb-3">
+      <p class="font-sans text-sm text-slate-800 line-clamp-3 leading-relaxed">
+        {narrativeHook}
+      </p>
+    </div>
+
+    {(chapters.length > 0 || topics.length > 0) && (
+      <div class="flex flex-wrap items-center gap-1.5 mb-4">
+        {chapters.length > 0 && (
+          <span class="bg-focgers-yellow/80 border-2 border-black px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-black">
+            {chapters.length} {chapters.length === 1 ? 'CHAPTER' : 'CHAPTERS'}
+          </span>
+        )}
+        {topics.slice(0, 3).map((topic) => (
+          <a
+            href={`/topics/${topic.slug}/`}
+            class="border-2 border-black bg-blue-50 hover:bg-focgers-yellow px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-black transition-colors"
+          >
+            #{topic.label}
+          </a>
+        ))}
+      </div>
+    )}
+
+    <div data-card-actions class="flex items-center gap-2 mt-auto">
+      <button
+        type="button"
+        data-play-podcast
+        data-toggle-if-active="true"
+        data-audio-url={podcast.data.audioUrl}
+        data-title={podcast.data.title}
+        data-episode-id={podcast.id}
+        aria-pressed="false"
+        aria-label={`Play ${podcast.data.title}`}
+        class="btn-brutalist bg-focgers-pink text-black px-3.5 py-2 shrink-0 whitespace-nowrap"
+      >
+        <span data-play-label data-label-play="▶ Play" data-label-pause="❚❚ Pause">
+          ▶ Play
+        </span>
+      </button>
+      <a
+        href={`/podcasts/${podcast.id}`}
+        class="btn-brutalist btn-brutalist-blue flex-grow py-2 px-3 whitespace-nowrap"
+      >
+        Show Notes
+      </a>
+    </div>
+
+    <div data-progress-wrapper class="hidden mt-3 pt-2.5 border-t-2 border-black/15">
+      <div class="flex items-center justify-between font-mono text-[11px] font-bold text-slate-700 mb-1">
+        <span data-progress-label>0:00</span>
+        <span data-progress-pct>0%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-200 border-2 border-black overflow-hidden">
+        <div data-progress-bar class="h-full bg-focgers-pink transition-all" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+</article>

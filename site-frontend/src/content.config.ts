@@ -51,6 +51,7 @@ const news = defineCollection({
     sourceUrl: z.string().optional(),
     likes: z.number().optional(),
     retweets: z.number().optional(),
+    hasMedia: z.boolean().default(false),
     tags: z.array(z.string()),
     draft: z.boolean().default(false),
     sourceName: z.string().optional(),

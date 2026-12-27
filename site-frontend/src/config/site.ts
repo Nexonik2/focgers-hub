@@ -2,7 +2,7 @@ export const SITE = {
   name: 'Focgers Hub',
   wordmark: 'FOCGERS HUB',
   url: 'https://focgers.com',
-  description: 'Podcasts, curated feeds, and signals from the fully onchain gaming ecosystem.',
+  description: 'Podcasts, curated feeds, and signals from the crypto gaming ecosystem.',
   defaultOgImage: '/images/og-cover.png',
   links: {
     x: 'https://x.com/FOCGERS',

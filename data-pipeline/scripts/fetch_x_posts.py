@@ -23,6 +23,13 @@ HEADERS = {
 }
 
 X_STATUS_RE = re.compile(r"^https?://(?:www\.)?(?:x|twitter)\.com/[^/]+/status/(\d+)", re.IGNORECASE)
+MEDIA_HTML_RE = re.compile(r"(?:pic\.twitter\.com/|pic\.x\.com/|<img\b|<video\b)", re.IGNORECASE)
+
+
+def detect_has_media(raw_html: str) -> bool:
+    if not raw_html:
+        return False
+    return bool(MEDIA_HTML_RE.search(raw_html))
 
 
 def load_sources(sources_path: str) -> tuple[list[dict], list[dict]]:
@@ -201,6 +208,7 @@ def create_markdown_file(source: dict, data: dict, filepath: str, output_dir: st
     single_line = re.sub(r"\s+", " ", excerpt).strip()
     description = f"{single_line[:157]}..." if len(single_line) > 160 else single_line
     real_date = extract_true_date(post_id, raw_html)
+    has_media = detect_has_media(raw_html)
 
     clean_html_body = re.sub(
         r'<a href="https://t\.co/[^"]*">pic\.twitter\.com/[^<]*</a>',
@@ -219,6 +227,7 @@ def create_markdown_file(source: dict, data: dict, filepath: str, output_dir: st
         "postId": post_id,
         "sourceUrl": source_url,
         "sourceName": "X",
+        "hasMedia": has_media,
         "tags": source["tags"],
         "draft": bool(existing.get("draft", False)),
     }
@@ -291,6 +300,7 @@ def parse_rss_entries(xml_bytes: bytes, feed_meta: dict) -> tuple[list[dict], li
                 "author": author,
                 "sourceUrl": canonical,
                 "sourceName": source_name,
+                "hasMedia": detect_has_media(str(raw_summary)),
                 "tags": list(default_tags),
             }
         )
@@ -313,6 +323,7 @@ def write_rss_markdown_file(item: dict, output_dir: str, force: bool) -> bool:
         "author": item["author"],
         "sourceUrl": item["sourceUrl"],
         "sourceName": item["sourceName"],
+        "hasMedia": bool(item.get("hasMedia", False)),
         "tags": item["tags"],
         "draft": bool(existing.get("draft", False)),
     }

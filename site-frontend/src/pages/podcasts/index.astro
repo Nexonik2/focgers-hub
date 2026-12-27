@@ -2,35 +2,49 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BackButton from '../../components/BackButton.astro';
+import EpisodeCard from '../../components/EpisodeCard.astro';
+import TopicBar from '../../components/TopicBar.astro';
 import { SITE } from '../../config/site';
-import {
-  getChronologicalEpisodeNumber,
-  getPlainSummary,
-  resolveChapters,
-} from '../../utils/podcasts';
+import { getChronologicalEpisodeNumber } from '../../utils/podcasts';
+import { getAllTopicBuckets } from '../../utils/topics';
 
 const allPodcasts = await getCollection('podcasts');
 const sortedPodcasts = allPodcasts.sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  (a, b) =>
+    b.data.pubDate.valueOf() - a.data.pubDate.valueOf() ||
+    b.data.episodeNumber - a.data.episodeNumber
 );
+
+const allNews = await getCollection('news', ({ data }) => !data.draft);
+const allArticles = await getCollection('articles', ({ data }) => !data.draft);
+const topicBuckets = getAllTopicBuckets(sortedPodcasts, allNews, allArticles).filter(
+  (bucket) => bucket.podcasts.length > 0
+);
+
+const seriesFilters = [
+  { id: 'ALL', label: 'All' },
+  { id: 'meet-the-focger', label: 'Meet the FOCGER' },
+  { id: 'focging-chat', label: 'FOCGing Chat' },
+  { id: 'deep-dive', label: 'Deep Dive' },
+] as const;
 ---
 
 <BaseLayout
   title="Podcasts"
   description="Browse all Focgers Hub podcast episodes with clickable chapter timestamps and instant playback."
 >
-  <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b-4 border-black pb-4">
+  <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b-4 border-black pb-4">
     <div class="flex items-center gap-4">
       <BackButton />
       <h1 class="heading-brutalist mt-1 text-3xl md:text-4xl">Podcast Archive</h1>
     </div>
 
-    <div class="flex flex-wrap items-center gap-3 font-pixel text-base uppercase">
+    <div class="flex flex-wrap items-center gap-3 uppercase">
       <a
         href={SITE.links.applePodcasts}
         target="_blank"
         rel="noopener noreferrer"
-        class="btn-brutalist bg-focgers-pink text-black px-4 py-1 text-base"
+        class="btn-brutalist bg-focgers-pink text-black px-4 py-1.5"
       >
         Apple Podcasts ↗
       </a>
@@ -39,7 +53,7 @@ const sortedPodcasts = allPodcasts.sort(
           href={SITE.links.spotify}
           target="_blank"
           rel="noopener noreferrer"
-          class="btn-brutalist bg-focgers-yellow text-black px-4 py-1 text-base"
+          class="btn-brutalist bg-focgers-yellow text-black px-4 py-1.5"
         >
           Spotify ↗
         </a>
@@ -47,102 +61,83 @@ const sortedPodcasts = allPodcasts.sort(
     </div>
   </header>
 
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-    <div class="relative flex-grow max-w-md">
-      <label for="podcast-search" class="sr-only">Search episodes</label>
-      <input
-        id="podcast-search"
-        type="search"
-        placeholder="Search guests, games, or topics..."
-        class="w-full border-4 border-black bg-white px-4 py-2 font-sans text-base shadow-[4px_4px_0_0_#1C1917] focus:outline-none focus:ring-4 focus:ring-focgers-yellow"
-      />
+  <TopicBar
+    label="Explore Topics"
+    topics={topicBuckets.map((b) => ({
+      slug: b.slug,
+      label: b.label,
+      count: b.podcasts.length,
+    }))}
+    class="mb-6"
+  />
+
+  <div class="flex flex-col gap-4 mb-8">
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter episodes by series">
+      {seriesFilters.map((series, index) => (
+        <button
+          type="button"
+          data-series-filter={series.id}
+          aria-pressed={index === 0 ? 'true' : 'false'}
+          class:list={[
+            'podcast-series-btn btn-brutalist px-4 py-1.5',
+            index === 0 ? 'bg-black text-white' : 'bg-white text-black',
+          ]}
+        >
+          {series.label}
+        </button>
+      ))}
     </div>
-    <p id="podcast-count" class="font-pixel text-xl uppercase text-black">
-      {sortedPodcasts.length} episodes
-    </p>
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="relative flex-grow max-w-md">
+        <label for="podcast-search" class="sr-only">Search episodes</label>
+        <input
+          id="podcast-search"
+          type="search"
+          placeholder="Search guests, games, or topics..."
+          class="w-full border-4 border-black bg-white px-4 py-2 font-sans text-base shadow-[4px_4px_0_0_#1C1917] focus:outline-none focus:ring-4 focus:ring-focgers-yellow"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between sm:justify-end gap-4">
+        <p id="podcast-count" class="font-mono text-sm sm:text-base font-bold uppercase text-black">
+          {sortedPodcasts.length} {sortedPodcasts.length === 1 ? 'episode' : 'episodes'}
+        </p>
+
+        <div class="inline-flex border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white" role="group" aria-label="Toggle episode layout">
+          <button
+            type="button"
+            data-view-toggle="grid"
+            aria-pressed="true"
+            class="px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer bg-black text-white transition-colors"
+          >
+            Grid
+          </button>
+          <button
+            type="button"
+            data-view-toggle="list"
+            aria-pressed="false"
+            class="px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer border-l-4 border-black bg-white text-black transition-colors"
+          >
+            List
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div id="podcast-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-    {sortedPodcasts.map((podcast) => {
-      const displayDate = podcast.data.pubDate.toISOString().split('T')[0];
-      const epNumber = getChronologicalEpisodeNumber(podcast, sortedPodcasts);
-      const plainSummary = getPlainSummary(podcast.data.summary, 220);
-      const chapters = resolveChapters(podcast);
-      const chaptersJson = JSON.stringify(chapters).replace(/</g, '\\u003c');
-      const searchText = `${podcast.data.title} ${getPlainSummary(podcast.data.summary)}`.toLowerCase();
-
-      return (
-        <article
-          data-podcast-card
-          data-search-text={searchText}
-          class="podcast-archive-card border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white flex flex-col h-full hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] transition-all"
-        >
-          <script is:inline type="application/json" class="podcast-chapters-json" set:html={chaptersJson}></script>
-
-          <a href={`/podcasts/${podcast.id}`} class="border-b-4 border-black aspect-video shrink-0 overflow-hidden bg-[#3E7CE9] block">
-            {podcast.data.coverImage ? (
-              <img
-                src={podcast.data.coverImage}
-                alt={podcast.data.title}
-                class="w-full h-full object-contain p-2"
-                loading="lazy"
-                referrerpolicy="no-referrer"
-              />
-            ) : (
-              <div class="w-full h-full flex items-center justify-center font-pixel text-xl text-black">
-                EP {epNumber}
-              </div>
-            )}
-          </a>
-
-          <div class="p-6 flex flex-col flex-grow">
-            <div class="flex flex-wrap justify-between items-center gap-2 mb-3 font-pixel text-base uppercase">
-              <div class="flex items-center gap-2">
-                <span class="bg-focgers-yellow px-2 py-0.5 border-2 border-black text-black">
-                  EP {epNumber}
-                </span>
-                {podcast.data.duration && (
-                  <span class="bg-gray-100 px-2 py-0.5 border-2 border-black text-black text-sm">
-                    {podcast.data.duration}
-                  </span>
-                )}
-              </div>
-              <span class="text-black">{displayDate}</span>
-            </div>
-
-            <h2 class="text-2xl font-pixel mb-3 leading-tight line-clamp-2 text-black">
-              <a href={`/podcasts/${podcast.id}`} class="hover:text-focgers-blue transition-colors">
-                {podcast.data.title}
-              </a>
-            </h2>
-
-            <p class="font-sans text-sm text-slate-800 line-clamp-3 mb-6 flex-grow">
-              {plainSummary}
-            </p>
-
-            <div class="flex items-center gap-2 mt-auto">
-              <button
-                type="button"
-                data-play-podcast
-                data-audio-url={podcast.data.audioUrl}
-                data-title={podcast.data.title}
-                data-episode-id={podcast.id}
-                aria-label={`Play ${podcast.data.title}`}
-                class="btn-brutalist bg-focgers-pink text-black px-4 py-2 text-base shrink-0"
-              >
-                ▶
-              </button>
-              <a
-                href={`/podcasts/${podcast.id}`}
-                class="btn-brutalist bg-focgers-blue text-black text-center flex-grow text-base py-2 px-4"
-              >
-                Show Notes ➔
-              </a>
-            </div>
-          </div>
-        </article>
-      );
-    })}
+  <div
+    id="podcast-grid"
+    data-view="grid"
+    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+  >
+    {sortedPodcasts.map((podcast) => (
+      <EpisodeCard
+        podcast={podcast}
+        episodeNumber={getChronologicalEpisodeNumber(podcast, sortedPodcasts)}
+        headingTag="h2"
+      />
+    ))}
   </div>
 
   <p
@@ -153,21 +148,65 @@ const sortedPodcasts = allPodcasts.sort(
   </p>
 
   <script>
+    const VIEW_STORAGE_KEY = 'focgers_podcasts_view';
+
     document.addEventListener('astro:page-load', () => {
+      const grid = document.getElementById('podcast-grid');
       const searchInput = document.getElementById('podcast-search') as HTMLInputElement | null;
       const countEl = document.getElementById('podcast-count');
       const emptyEl = document.getElementById('podcast-empty');
-      const cards = Array.from(document.querySelectorAll('.podcast-archive-card')) as HTMLElement[];
+      const cards = Array.from(document.querySelectorAll('#podcast-grid [data-episode-card]')) as HTMLElement[];
+      const seriesButtons = Array.from(document.querySelectorAll('[data-series-filter]')) as HTMLButtonElement[];
+      const viewButtons = Array.from(document.querySelectorAll('[data-view-toggle]')) as HTMLButtonElement[];
 
-      if (!searchInput || cards.length === 0) return;
+      if (!grid || !searchInput || cards.length === 0) return;
+
+      let activeSeries = 'ALL';
+
+      const applyView = (view: 'grid' | 'list') => {
+        grid.dataset.view = view;
+        viewButtons.forEach((btn) => {
+          const active = btn.dataset.viewToggle === view;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.classList.toggle('bg-black', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('bg-white', !active);
+          btn.classList.toggle('text-black', !active);
+        });
+      };
+
+      let savedView: 'grid' | 'list' = 'grid';
+      try {
+        if (localStorage.getItem(VIEW_STORAGE_KEY) === 'list') {
+          savedView = 'list';
+        }
+      } catch {
+        savedView = 'grid';
+      }
+      applyView(savedView);
+
+      viewButtons.forEach((btn) => {
+        btn.onclick = () => {
+          const nextView = btn.dataset.viewToggle === 'list' ? 'list' : 'grid';
+          applyView(nextView);
+          try {
+            localStorage.setItem(VIEW_STORAGE_KEY, nextView);
+          } catch {
+            // ignore storage failures
+          }
+        };
+      });
 
       const updateFilter = () => {
         const query = searchInput.value.trim().toLowerCase();
         let visible = 0;
 
         for (const card of cards) {
+          const series = card.dataset.series || '';
           const text = card.dataset.searchText || '';
-          const matches = !query || text.includes(query);
+          const matchesSeries = activeSeries === 'ALL' || series === activeSeries;
+          const matchesSearch = !query || text.includes(query);
+          const matches = matchesSeries && matchesSearch;
           card.classList.toggle('hidden', !matches);
           if (matches) visible++;
         }
@@ -179,6 +218,21 @@ const sortedPodcasts = allPodcasts.sort(
           emptyEl.classList.toggle('hidden', visible > 0);
         }
       };
+
+      seriesButtons.forEach((btn) => {
+        btn.onclick = () => {
+          activeSeries = btn.dataset.seriesFilter || 'ALL';
+          seriesButtons.forEach((b) => {
+            const active = (b.dataset.seriesFilter || 'ALL') === activeSeries;
+            b.setAttribute('aria-pressed', String(active));
+            b.classList.toggle('bg-black', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('bg-white', !active);
+            b.classList.toggle('text-black', !active);
+          });
+          updateFilter();
+        };
+      });
 
       searchInput.oninput = updateFilter;
       updateFilter();

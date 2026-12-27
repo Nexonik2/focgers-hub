@@ -6,33 +6,62 @@ import { SITE } from '../../config/site';
 import {
   formatShowNotesHtml,
   getChronologicalEpisodeNumber,
+  getEpisodeSeries,
   getPlainSummary,
   resolveChapters,
 } from '../../utils/podcasts';
+import { extractEcosystemTags, slugifyTopic } from '../../utils/topics';
 
 export async function getStaticPaths() {
   const allPodcasts = await getCollection('podcasts');
   const sortedPodcasts = allPodcasts.sort(
-    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+    (a, b) =>
+      b.data.pubDate.valueOf() - a.data.pubDate.valueOf() ||
+      b.data.episodeNumber - a.data.episodeNumber
   );
 
-  return sortedPodcasts.map((podcast) => ({
-    params: { id: podcast.id },
-    props: {
-      podcast,
-      episodeNumber: getChronologicalEpisodeNumber(podcast, sortedPodcasts),
-    },
-  }));
+  return sortedPodcasts.map((podcast, index) => {
+    const prev = index + 1 < sortedPodcasts.length ? sortedPodcasts[index + 1] : null;
+    const next = index - 1 >= 0 ? sortedPodcasts[index - 1] : null;
+
+    return {
+      params: { id: podcast.id },
+      props: {
+        podcast,
+        episodeNumber: getChronologicalEpisodeNumber(podcast, sortedPodcasts),
+        prevEpisode: prev
+          ? {
+              id: prev.id,
+              title: prev.data.title,
+              episodeNumber: getChronologicalEpisodeNumber(prev, sortedPodcasts),
+            }
+          : null,
+        nextEpisode: next
+          ? {
+              id: next.id,
+              title: next.data.title,
+              episodeNumber: getChronologicalEpisodeNumber(next, sortedPodcasts),
+            }
+          : null,
+      },
+    };
+  });
 }
 
-const { podcast, episodeNumber } = Astro.props;
+const { podcast, episodeNumber, prevEpisode, nextEpisode } = Astro.props;
 const chapters = resolveChapters(podcast);
 const chaptersJson = JSON.stringify(chapters).replace(/</g, '\\u003c');
-const parsedSummary = formatShowNotesHtml(podcast.data.summary, {
-  id: podcast.id,
-  title: podcast.data.title,
-  audioUrl: podcast.data.audioUrl,
-});
+const series = getEpisodeSeries(podcast);
+const topics = extractEcosystemTags(`${podcast.data.title}\n${podcast.data.summary}`);
+const parsedSummary = formatShowNotesHtml(
+  podcast.data.summary,
+  {
+    id: podcast.id,
+    title: podcast.data.title,
+    audioUrl: podcast.data.audioUrl,
+  },
+  { stripChapters: chapters.length > 0 }
+);
 const displayDate = podcast.data.pubDate.toISOString().split('T')[0];
 const metaDescription = getPlainSummary(podcast.data.summary, 155);
 const appleUrl = podcast.data.appleUrl || SITE.links.applePodcasts;
@@ -46,17 +75,38 @@ const youtubeUrl = podcast.data.youtubeUrl || '';
   image={podcast.data.coverImage}
   type="article"
 >
-  <div class="max-w-4xl mx-auto" data-podcast-detail>
+  <div
+    class="max-w-4xl mx-auto"
+    data-podcast-detail
+    data-episode-id={podcast.id}
+    data-audio-url={podcast.data.audioUrl}
+    data-title={podcast.data.title}
+  >
     <script is:inline type="application/json" class="podcast-chapters-json" set:html={chaptersJson}></script>
 
     <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 border-b-4 border-black pb-4">
-      <div class="flex items-center gap-4">
+      <div class="flex flex-wrap items-center gap-3">
         <BackButton />
         <h1 class="heading-brutalist uppercase text-3xl md:text-4xl">Episode #{episodeNumber}</h1>
+        <span
+          class:list={[
+            'border-2 border-black px-2.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wider',
+            series.headerBgClass,
+            series.headerTextClass,
+          ]}
+        >
+          {series.label}
+        </span>
+        <span
+          data-now-playing-badge
+          class="hidden bg-black text-focgers-yellow border-2 border-black px-2.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wider"
+        >
+          NOW PLAYING
+        </span>
       </div>
-      <div class="flex items-center gap-3 font-pixel text-lg text-black pb-1">
+      <div class="flex items-center gap-3 font-mono text-sm font-bold text-black pb-1">
         {podcast.data.duration && (
-          <span class="bg-focgers-yellow border-2 border-black px-2 py-0.5 text-base">
+          <span class="bg-focgers-yellow border-2 border-black px-2 py-0.5 text-xs sm:text-sm">
             {podcast.data.duration}
           </span>
         )}
@@ -75,21 +125,49 @@ const youtubeUrl = podcast.data.youtubeUrl || '';
           />
         )}
 
-        <div class="flex flex-col justify-between gap-5 flex-1 min-w-0">
-          <h2 class="font-pixel text-3xl md:text-4xl font-bold text-black uppercase leading-tight">
-            {podcast.data.title}
-          </h2>
+        <div class="flex flex-col justify-between gap-4 flex-1 min-w-0">
+          <div class="space-y-3">
+            <h2 class="font-display text-2xl md:text-4xl font-bold text-black leading-tight tracking-tight">
+              {podcast.data.title}
+            </h2>
+
+            {topics.length > 0 && (
+              <div class="flex flex-wrap items-center gap-2">
+                {topics.map((topic) => (
+                  <a
+                    href={`/topics/${slugifyTopic(topic)}/`}
+                    class="inline-block border-2 border-black bg-blue-50 hover:bg-focgers-yellow px-2.5 py-0.5 font-mono text-xs font-bold uppercase text-black transition-colors"
+                  >
+                    #{topic}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div class="flex flex-wrap items-center gap-3">
             <button
               type="button"
               data-play-podcast
-              class="btn-brutalist bg-focgers-pink text-black font-pixel text-xl py-2 px-6 shrink-0 uppercase tracking-widest whitespace-nowrap"
+              data-toggle-if-active="true"
+              aria-pressed="false"
+              class="btn-brutalist bg-focgers-pink text-black py-2 px-5 shrink-0 whitespace-nowrap"
               data-audio-url={podcast.data.audioUrl}
               data-title={podcast.data.title}
               data-episode-id={podcast.id}
             >
-              ▶ Play Episode
+              <span data-play-label data-label-play="▶ Play Episode" data-label-pause="❚❚ Pause Episode">
+                ▶ Play Episode
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-copy-link={`/podcasts/${podcast.id}/`}
+              class="btn-brutalist bg-white text-black px-4 py-2 shrink-0"
+              aria-label="Copy episode link"
+            >
+              <span data-copy-label>Copy Link</span>
             </button>
 
             {appleUrl && (
@@ -97,7 +175,7 @@ const youtubeUrl = podcast.data.youtubeUrl || '';
                 href={appleUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn-brutalist bg-focgers-yellow text-black text-base px-4 py-2"
+                class="btn-brutalist bg-focgers-yellow text-black px-4 py-2"
               >
                 Apple Podcasts ↗
               </a>
@@ -107,7 +185,7 @@ const youtubeUrl = podcast.data.youtubeUrl || '';
                 href={spotifyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn-brutalist bg-white text-black text-base px-4 py-2"
+                class="btn-brutalist bg-white text-black px-4 py-2"
               >
                 Spotify ↗
               </a>
@@ -117,11 +195,21 @@ const youtubeUrl = podcast.data.youtubeUrl || '';
                 href={youtubeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn-brutalist bg-white text-black text-base px-4 py-2"
+                class="btn-brutalist bg-white text-black px-4 py-2"
               >
                 YouTube ↗
               </a>
             )}
+          </div>
+
+          <div data-progress-wrapper class="hidden pt-3 border-t-2 border-black/15">
+            <div class="flex items-center justify-between font-mono text-xs font-bold text-slate-700 mb-1.5">
+              <span data-progress-label>0:00</span>
+              <span data-progress-pct>0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 border-2 border-black overflow-hidden">
+              <div data-progress-bar class="h-full bg-focgers-pink transition-all" style="width: 0%"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -133,18 +221,29 @@ const youtubeUrl = podcast.data.youtubeUrl || '';
           </h3>
           <div class="flex flex-col gap-2">
             {chapters.map((chapter) => (
-              <div class="flex items-start gap-2 font-sans text-sm md:text-base text-black">
+              <div class="flex items-center justify-between gap-3 font-sans text-sm md:text-base text-black">
+                <div class="flex items-start gap-2 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    class="timestamp-btn bg-focgers-blue text-white px-2 py-0.5 border-2 border-black font-mono text-xs font-bold shrink-0 cursor-pointer active:translate-y-0.5 transition-transform"
+                    data-seek-time={chapter.timestamp}
+                    data-episode-id={podcast.id}
+                    data-audio-url={podcast.data.audioUrl}
+                    data-title={podcast.data.title}
+                  >
+                    [{chapter.label}]
+                  </button>
+                  <span class="min-w-0 break-words">{chapter.title}</span>
+                </div>
                 <button
                   type="button"
-                  class="timestamp-btn bg-focgers-blue text-white px-2 py-0.5 border-2 border-black font-pixel text-sm shrink-0 cursor-pointer active:translate-y-0.5 transition-transform"
-                  data-seek-time={chapter.timestamp}
-                  data-episode-id={podcast.id}
-                  data-audio-url={podcast.data.audioUrl}
-                  data-title={podcast.data.title}
+                  data-copy-link={`/podcasts/${podcast.id}/?t=${chapter.timestamp}`}
+                  class="shrink-0 border-2 border-black bg-white hover:bg-focgers-pink text-black px-2 py-0.5 font-mono text-xs font-bold uppercase cursor-pointer transition-colors"
+                  aria-label={`Copy link at ${chapter.label}`}
+                  title={`Copy link at ${chapter.label}`}
                 >
-                  [{chapter.label}]
+                  <span data-copy-label>Copy</span>
                 </button>
-                <span>{chapter.title}</span>
               </div>
             ))}
           </div>
@@ -159,5 +258,44 @@ const youtubeUrl = podcast.data.youtubeUrl || '';
         />
       </section>
     </article>
+
+    {(prevEpisode || nextEpisode) && (
+      <nav
+        aria-label="Episode navigation"
+        class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8"
+      >
+        {prevEpisode ? (
+          <a
+            href={`/podcasts/${prevEpisode.id}/`}
+            class="border-4 border-black bg-white hover:bg-focgers-yellow p-4 shadow-[4px_4px_0_0_#1C1917] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#1C1917] transition-all flex flex-col gap-1 min-w-0"
+          >
+            <span class="font-mono text-xs font-bold uppercase tracking-wider text-slate-700">
+              ← Previous Episode
+            </span>
+            <span class="font-display text-base md:text-lg font-bold text-black leading-snug tracking-tight line-clamp-2">
+              EP {prevEpisode.episodeNumber}: {prevEpisode.title}
+            </span>
+          </a>
+        ) : (
+          <div class="hidden sm:block" aria-hidden="true" />
+        )}
+
+        {nextEpisode ? (
+          <a
+            href={`/podcasts/${nextEpisode.id}/`}
+            class="border-4 border-black bg-white hover:bg-focgers-pink p-4 shadow-[4px_4px_0_0_#1C1917] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#1C1917] transition-all flex flex-col gap-1 sm:items-end sm:text-right min-w-0"
+          >
+            <span class="font-mono text-xs font-bold uppercase tracking-wider text-slate-700">
+              Next Episode →
+            </span>
+            <span class="font-display text-base md:text-lg font-bold text-black leading-snug tracking-tight line-clamp-2">
+              EP {nextEpisode.episodeNumber}: {nextEpisode.title}
+            </span>
+          </a>
+        ) : (
+          <div class="hidden sm:block" aria-hidden="true" />
+        )}
+      </nav>
+    )}
   </div>
 </BaseLayout>

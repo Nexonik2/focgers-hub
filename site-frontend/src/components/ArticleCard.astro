@@ -14,7 +14,7 @@ const primaryTag = article.data.tags.length > 0 ? article.data.tags[0] : 'ARTICL
   href={`/articles/${article.id}`}
   class="border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] transition-all duration-200 flex flex-col h-full group"
 >
-  <div class="p-3 border-b-4 border-black bg-focgers-yellow flex items-center justify-between gap-2 font-pixel text-sm font-bold text-black uppercase">
+  <div class="p-3 border-b-4 border-black bg-focgers-yellow flex items-center justify-between gap-2 font-mono text-xs font-bold text-black uppercase">
     <span class="truncate">{primaryTag}</span>
     <span class="shrink-0">{formattedDate}</span>
   </div>
@@ -33,7 +33,7 @@ const primaryTag = article.data.tags.length > 0 ? article.data.tags[0] : 'ARTICL
   )}
 
   <div class="p-5 flex flex-col flex-grow">
-    <h3 class="font-pixel text-2xl leading-tight text-black mb-2 group-hover:text-focgers-blue transition-colors line-clamp-2">
+    <h3 class="font-display text-lg sm:text-xl font-bold leading-snug tracking-tight text-black mb-2 group-hover:text-focgers-blue transition-colors line-clamp-2">
       {article.data.title}
     </h3>
 
@@ -41,12 +41,12 @@ const primaryTag = article.data.tags.length > 0 ? article.data.tags[0] : 'ARTICL
       {article.data.description}
     </p>
 
-    <div class="font-pixel text-sm text-black/80 uppercase mb-3">
+    <div class="font-mono text-xs font-bold text-black/80 uppercase mb-3">
       By {article.data.author}
     </div>
 
-    <span class="btn-brutalist bg-focgers-blue text-black text-base mt-auto">
-      Read Article ➔
+    <span class="btn-brutalist btn-brutalist-blue mt-auto">
+      Read Article
     </span>
   </div>
 </a>

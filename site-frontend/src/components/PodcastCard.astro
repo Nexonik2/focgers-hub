@@ -1,7 +1,8 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { SITE } from '../config/site';
-import { formatShowNotesHtml, resolveChapters } from '../utils/podcasts';
+import { formatShowNotesHtml, getEpisodeSeries, resolveChapters } from '../utils/podcasts';
+import { extractTopicTags } from '../utils/topics';
 
 interface Props {
   podcast: CollectionEntry<'podcasts'>;
@@ -11,7 +12,9 @@ interface Props {
 }
 
 const { podcast, episodeNumber, badgeLabel } = Astro.props;
+const series = getEpisodeSeries(podcast);
 const chapters = resolveChapters(podcast);
+const topics = extractTopicTags(`${podcast.data.title}\n${podcast.data.summary}`);
 const parsedSummary = formatShowNotesHtml(
   podcast.data.summary,
   {
@@ -29,7 +32,8 @@ const spotifyUrl = podcast.data.spotifyUrl || SITE.links.spotify;
 
 <article
   data-podcast-card
-  class="flex flex-col md:flex-row border-4 border-black shadow-[6px_6px_0_0_#1C1917] bg-white"
+  data-episode-id={podcast.id}
+  class="flex flex-col md:flex-row border-4 border-black shadow-[6px_6px_0_0_#1C1917] bg-white transition-all"
 >
   <script is:inline type="application/json" class="podcast-chapters-json" set:html={chaptersJson}></script>
 
@@ -53,27 +57,37 @@ const spotifyUrl = podcast.data.spotifyUrl || SITE.links.spotify;
 
   <div class="bg-focgers-yellow w-full md:w-2/3 p-6 flex flex-col justify-between min-w-0">
     <div>
-      <div class="flex flex-wrap justify-between items-center gap-3 mb-4 font-pixel">
-        <div class="flex flex-wrap items-center gap-2">
-          {badgeLabel && (
-            <span class="bg-focgers-blue text-white border-2 border-black px-2 py-0.5 text-base uppercase tracking-wider">
-              {badgeLabel}
-            </span>
-          )}
-          <span class="bg-black text-white px-2 py-0.5 text-lg">EP {episodeNumber}</span>
-          {podcast.data.duration && (
-            <span class="bg-white text-black border-2 border-black px-2 py-0.5 text-base">
-              {podcast.data.duration}
-            </span>
-          )}
-          <span class="text-lg text-black">{displayDate}</span>
-        </div>
-        <a href="/podcasts" class="btn-brutalist bg-focgers-blue text-black text-base px-4 py-1">
-          All Episodes ➔
-        </a>
+      <div class="flex flex-wrap items-center gap-2 mb-4 font-mono text-xs font-bold uppercase">
+        {badgeLabel && (
+          <span class="bg-focgers-blue text-white border-2 border-black px-2 py-0.5 tracking-wider">
+            {badgeLabel}
+          </span>
+        )}
+        <span class="bg-black text-white border-2 border-black px-2 py-0.5">EP {episodeNumber}</span>
+        <span
+          class:list={[
+            'border-2 border-black px-2 py-0.5 tracking-wider',
+            series.headerBgClass,
+            series.headerTextClass,
+          ]}
+        >
+          {series.label}
+        </span>
+        <span
+          data-now-playing-badge
+          class="hidden bg-black text-focgers-yellow border-2 border-black px-2 py-0.5 tracking-wider"
+        >
+          NOW PLAYING
+        </span>
+        {podcast.data.duration && (
+          <span class="bg-white text-black border-2 border-black px-2 py-0.5">
+            {podcast.data.duration}
+          </span>
+        )}
+        <span class="text-black">{displayDate}</span>
       </div>
 
-      <h1 class="font-pixel text-2xl md:text-4xl font-bold mb-4 leading-tight text-black">
+      <h1 class="font-display text-2xl md:text-3xl lg:text-4xl font-bold mb-4 leading-tight tracking-tight text-black">
         <a href={`/podcasts/${podcast.id}`} class="hover:underline decoration-4 underline-offset-4">
           {podcast.data.title}
         </a>
@@ -87,34 +101,51 @@ const spotifyUrl = podcast.data.spotifyUrl || SITE.links.spotify;
       <button
         type="button"
         aria-expanded="false"
-        class="show-more-toggle text-focgers-blue font-pixel text-lg font-bold mb-5 hover:underline uppercase cursor-pointer"
+        class="show-more-toggle text-focgers-blue font-mono text-sm font-bold mb-4 hover:underline uppercase cursor-pointer"
       >
         + Show More
       </button>
+
+      {topics.length > 0 && (
+        <div class="flex flex-wrap gap-1.5 mb-5">
+          {topics.slice(0, 4).map((topic) => (
+            <a
+              href={`/topics/${topic.slug}/`}
+              class="border-2 border-black bg-white hover:bg-focgers-pink px-2 py-0.5 font-mono text-xs font-bold uppercase text-black transition-colors"
+            >
+              #{topic.label}
+            </a>
+          ))}
+        </div>
+      )}
     </div>
 
     <div class="space-y-3 mt-2">
       <button
         type="button"
         data-play-podcast
-        class="w-full bg-focgers-pink text-black font-pixel text-xl md:text-2xl py-3 border-4 border-black shadow-[4px_4px_0_0_#1C1917] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#1C1917] active:translate-y-1 active:shadow-none transition-all cursor-pointer uppercase tracking-widest"
+        data-toggle-if-active="true"
+        aria-pressed="false"
+        class="w-full bg-focgers-pink text-black font-display text-lg md:text-xl font-bold py-3 border-4 border-black shadow-[4px_4px_0_0_#1C1917] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#1C1917] active:translate-y-1 active:shadow-none transition-all cursor-pointer uppercase tracking-wider"
         data-audio-url={podcast.data.audioUrl}
         data-title={podcast.data.title}
         data-episode-id={podcast.id}
       >
-        ▶ Play Episode
+        <span data-play-label data-label-play="▶ Play Episode" data-label-pause="❚❚ Pause Episode">
+          ▶ Play Episode
+        </span>
       </button>
 
-      <div class="flex flex-wrap items-center gap-3 font-pixel text-base uppercase">
-        <a href={`/podcasts/${podcast.id}`} class="btn-brutalist bg-white text-black px-4 py-1 text-base">
-          Full Show Notes ➔
+      <div class="flex flex-wrap items-center gap-3">
+        <a href={`/podcasts/${podcast.id}`} class="btn-brutalist btn-brutalist-blue px-4 py-1.5">
+          Full Show Notes
         </a>
         {appleUrl && (
           <a
             href={appleUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="btn-brutalist bg-white text-black px-4 py-1 text-base"
+            class="btn-brutalist bg-white text-black px-4 py-1.5"
           >
             Apple Podcasts ↗
           </a>
@@ -124,11 +155,21 @@ const spotifyUrl = podcast.data.spotifyUrl || SITE.links.spotify;
             href={spotifyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="btn-brutalist bg-white text-black px-4 py-1 text-base"
+            class="btn-brutalist bg-white text-black px-4 py-1.5"
           >
             Spotify ↗
           </a>
         )}
+      </div>
+
+      <div data-progress-wrapper class="hidden mt-3 pt-2.5 border-t-2 border-black/20">
+        <div class="flex items-center justify-between font-mono text-xs font-bold text-black mb-1">
+          <span data-progress-label>0:00</span>
+          <span data-progress-pct>0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-white border-2 border-black overflow-hidden">
+          <div data-progress-bar class="h-full bg-focgers-pink transition-all" style="width: 0%"></div>
+        </div>
       </div>
     </div>
   </div>

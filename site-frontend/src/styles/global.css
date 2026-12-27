@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=VT323&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=Space+Mono:wght@400;700&family=VT323&display=swap');
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
@@ -10,11 +10,19 @@
 
   /* Custom Fonts */
   --font-pixel: "VT323", monospace;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-mono: "Space Mono", monospace;
   --font-sans: "Inter", "Roboto", sans-serif;
+}
+
+.font-pixel {
+  font-synthesis: none;
 }
 
 body {
   @apply bg-blue-50 text-slate-900;
+  background-image: radial-gradient(rgba(28, 25, 23, 0.1) 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
 }
 
 body.audio-player-open {
@@ -23,9 +31,67 @@ body.audio-player-open {
 
 @layer components {
   .btn-brutalist {
-    @apply inline-block font-pixel border-4 border-black px-6 py-2 shadow-[4px_4px_0_0_#1C1917] transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] uppercase text-center cursor-pointer;
+    @apply inline-block font-mono text-xs sm:text-sm font-bold tracking-wider border-4 border-black px-5 py-2 shadow-[4px_4px_0_0_#1C1917] transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] active:translate-y-0.5 active:shadow-none uppercase text-center cursor-pointer;
+  }
+  .btn-brutalist-blue {
+    @apply bg-focgers-blue text-white hover:bg-[#2f73e2];
   }
   .heading-brutalist {
-    @apply font-pixel text-4xl md:text-5xl font-bold uppercase text-black tracking-widest;
+    @apply font-pixel text-4xl md:text-5xl font-normal uppercase text-black tracking-wide leading-none;
+    word-spacing: -0.1em;
+  }
+  .episode-card-playing {
+    @apply ring-4 ring-focgers-pink ring-offset-2 shadow-[6px_6px_0_0_#ed7be3];
+  }
+}
+
+#podcast-grid[data-view="list"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+#podcast-grid[data-view="list"] [data-episode-card] {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  #podcast-grid[data-view="list"] [data-episode-card] {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  #podcast-grid[data-view="list"] [data-card-header] {
+    grid-column: 1;
+    grid-row: 1;
+    border-bottom: 0;
+    border-right: 4px solid #000;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  #podcast-grid[data-view="list"] [data-episode-card]:has([data-card-cover]) [data-card-header] {
+    border-bottom: 4px solid #000;
+  }
+
+  #podcast-grid[data-view="list"] [data-card-cover] {
+    grid-column: 1;
+    grid-row: 2;
+    border-bottom: 0;
+    border-right: 4px solid #000;
+  }
+
+  #podcast-grid[data-view="list"] [data-card-body] {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    padding: 1.25rem;
+  }
+
+  #podcast-grid[data-view="list"] [data-card-actions] {
+    margin-top: auto;
+    justify-content: flex-start;
   }
 }

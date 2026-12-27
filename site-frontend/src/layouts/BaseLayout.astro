@@ -73,21 +73,22 @@ const isActive = (prefix: string) => pathname === prefix || pathname.startsWith(
             alt="Focgers Hub Logo"
             class="w-12 h-12 border-4 border-black object-cover"
           />
-          <span class="font-pixel text-3xl md:text-4xl font-bold tracking-widest text-black">
+          <span class="font-pixel text-3xl md:text-4xl font-normal tracking-wider [word-spacing:-0.1em] text-black">
             {SITE.wordmark}
           </span>
         </a>
 
         <nav
           aria-label="Primary"
-          class="hidden md:flex items-center gap-4 font-pixel text-xl uppercase font-bold"
+          class="hidden md:flex items-center gap-4"
         >
           {hasArticles && (
             <a
               href="/articles"
+              aria-current={isActive('/articles') ? 'page' : undefined}
               class:list={[
-                'btn-brutalist bg-focgers-blue text-black',
-                isActive('/articles') && 'ring-4 ring-black ring-offset-2',
+                'btn-brutalist btn-brutalist-blue',
+                isActive('/articles') && 'ring-4 ring-black ring-offset-2 shadow-none translate-y-0.5',
               ]}
             >
               Articles
@@ -95,18 +96,20 @@ const isActive = (prefix: string) => pathname === prefix || pathname.startsWith(
           )}
           <a
             href="/podcasts"
+            aria-current={isActive('/podcasts') ? 'page' : undefined}
             class:list={[
               'btn-brutalist bg-focgers-pink text-black',
-              isActive('/podcasts') && 'ring-4 ring-black ring-offset-2',
+              isActive('/podcasts') && 'ring-4 ring-black ring-offset-2 shadow-none translate-y-0.5',
             ]}
           >
             Podcasts
           </a>
           <a
             href="/news"
+            aria-current={isActive('/news') ? 'page' : undefined}
             class:list={[
               'btn-brutalist bg-focgers-yellow text-black',
-              isActive('/news') && 'ring-4 ring-black ring-offset-2',
+              isActive('/news') && 'ring-4 ring-black ring-offset-2 shadow-none translate-y-0.5',
             ]}
           >
             News Feed
@@ -118,7 +121,7 @@ const isActive = (prefix: string) => pathname === prefix || pathname.startsWith(
           type="button"
           aria-expanded="false"
           aria-controls="mobile-menu"
-          class="md:hidden bg-focgers-yellow text-black border-4 border-black px-3 py-1 font-pixel text-xl active:translate-y-1 shadow-[3px_3px_0_0_#1C1917] active:shadow-none transition-all cursor-pointer uppercase"
+          class="md:hidden bg-focgers-yellow text-black border-4 border-black px-3 py-1.5 font-mono text-xs font-bold tracking-wider active:translate-y-1 shadow-[3px_3px_0_0_#1C1917] active:shadow-none transition-all cursor-pointer uppercase"
         >
           MENU
         </button>
@@ -129,13 +132,14 @@ const isActive = (prefix: string) => pathname === prefix || pathname.startsWith(
         aria-label="Mobile"
         class="hidden md:hidden border-t-4 border-black bg-white px-4 py-4"
       >
-        <div class="flex flex-col gap-3 font-pixel text-xl uppercase font-bold">
+        <div class="flex flex-col gap-3">
           {hasArticles && (
             <a
               href="/articles"
+              aria-current={isActive('/articles') ? 'page' : undefined}
               class:list={[
-                'btn-brutalist w-full bg-focgers-blue text-black',
-                isActive('/articles') && 'ring-4 ring-black ring-offset-2',
+                'btn-brutalist btn-brutalist-blue w-full',
+                isActive('/articles') && 'ring-4 ring-black ring-offset-2 shadow-none translate-y-0.5',
               ]}
             >
               Articles
@@ -143,18 +147,20 @@ const isActive = (prefix: string) => pathname === prefix || pathname.startsWith(
           )}
           <a
             href="/podcasts"
+            aria-current={isActive('/podcasts') ? 'page' : undefined}
             class:list={[
               'btn-brutalist w-full bg-focgers-pink text-black',
-              isActive('/podcasts') && 'ring-4 ring-black ring-offset-2',
+              isActive('/podcasts') && 'ring-4 ring-black ring-offset-2 shadow-none translate-y-0.5',
             ]}
           >
             Podcasts
           </a>
           <a
             href="/news"
+            aria-current={isActive('/news') ? 'page' : undefined}
             class:list={[
               'btn-brutalist w-full bg-focgers-yellow text-black',
-              isActive('/news') && 'ring-4 ring-black ring-offset-2',
+              isActive('/news') && 'ring-4 ring-black ring-offset-2 shadow-none translate-y-0.5',
             ]}
           >
             News Feed
@@ -169,15 +175,15 @@ const isActive = (prefix: string) => pathname === prefix || pathname.startsWith(
 
     <footer class="w-full bg-white py-6 mt-auto border-t-4 border-black text-sm">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <p class="font-pixel text-lg uppercase text-black">
+        <p class="font-pixel text-xl uppercase tracking-wider text-black">
           &copy; {new Date().getFullYear()} {SITE.name}
         </p>
-        <div class="flex flex-wrap items-center justify-center gap-4 font-pixel text-lg uppercase">
+        <div class="flex flex-wrap items-center justify-center gap-5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider">
           <a
             href={SITE.links.applePodcasts}
             target="_blank"
             rel="noopener noreferrer"
-            class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+            class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4 transition-colors"
           >
             Apple Podcasts ↗
           </a>
@@ -186,7 +192,7 @@ const isActive = (prefix: string) => pathname === prefix || pathname.startsWith(
               href={SITE.links.spotify}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+              class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4 transition-colors"
             >
               Spotify ↗
             </a>
@@ -195,13 +201,13 @@ const isActive = (prefix: string) => pathname === prefix || pathname.startsWith(
             href={SITE.links.x}
             target="_blank"
             rel="noopener noreferrer"
-            class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+            class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4 transition-colors"
           >
             X / @FOCGERS ↗
           </a>
           <a
             href="/rss.xml"
-            class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4"
+            class="text-black hover:text-focgers-blue underline decoration-2 underline-offset-4 transition-colors"
           >
             RSS
           </a>

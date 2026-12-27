@@ -2,20 +2,49 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BackButton from '../../components/BackButton.astro';
+import { extractEcosystemTags, slugifyTopic } from '../../utils/topics';
 
 export async function getStaticPaths() {
   const newsItems = await getCollection('news', ({ data }) => !data.draft);
-  return newsItems.map((item) => ({
+  const sortedNews = newsItems.sort(
+    (a, b) =>
+      b.data.pubDate.valueOf() - a.data.pubDate.valueOf() ||
+      (b.data.postId || b.id).localeCompare(a.data.postId || a.id)
+  );
+
+  return sortedNews.map((item, i) => ({
     params: { id: item.id },
-    props: { item },
+    props: {
+      item,
+      olderPost: i + 1 < sortedNews.length ? sortedNews[i + 1] : null,
+      newerPost: i - 1 >= 0 ? sortedNews[i - 1] : null,
+    },
   }));
 }
 
-const { item } = Astro.props;
+const { item, olderPost, newerPost } = Astro.props;
 const { Content } = await render(item);
 const displayDate = item.data.pubDate.toISOString().split('T')[0];
 const metaDescription = (item.data.description || item.data.excerpt || '').slice(0, 155);
 const isXPost = item.data.sourceName === 'X' || Boolean(item.data.postId);
+
+const GENERIC_TAGS = new Set(['x', 'news']);
+const previewText = item.data.excerpt || item.data.description;
+const ecosystemTags = extractEcosystemTags(`${item.data.title}\n${previewText}`, item.data.tags);
+const ecosystemSlugs = new Set(ecosystemTags.map((t) => slugifyTopic(t)));
+const remainingTags = item.data.tags
+  .map((t) => t.trim())
+  .filter(
+    (t) =>
+      t &&
+      !GENERIC_TAGS.has(t.toLowerCase()) &&
+      !ecosystemSlugs.has(slugifyTopic(t))
+  );
+const hasHeaderBadges =
+  (typeof item.data.likes === 'number' && item.data.likes > 0) ||
+  item.data.hasMedia ||
+  ecosystemTags.length > 0 ||
+  remainingTags.length > 0;
 ---
 
 <BaseLayout title={item.data.title} description={metaDescription} type="article">
@@ -27,33 +56,53 @@ const isXPost = item.data.sourceName === 'X' || Boolean(item.data.postId);
           href={item.data.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="btn-brutalist bg-focgers-yellow text-black text-base px-4 py-2"
+          class="btn-brutalist bg-focgers-yellow text-black px-4 py-2"
         >
           Open Original{item.data.sourceName ? ` on ${item.data.sourceName}` : ''} ↗
         </a>
       )}
     </div>
 
-    <article class="border-4 border-black bg-white shadow-[6px_6px_0_0_#1C1917] overflow-hidden">
+    <article class="border-4 border-black bg-white shadow-[6px_6px_0_0_#1C1917] overflow-hidden mb-8">
       <header class="bg-focgers-blue border-b-4 border-black p-6 text-white">
         <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
           <div>
-            <h1 class="font-pixel text-3xl md:text-4xl uppercase leading-tight">
+            <h1 class="font-display text-2xl md:text-3xl font-bold leading-tight tracking-tight">
               {item.data.title}
             </h1>
             {item.data.authorHandle && (
-              <p class="font-sans text-sm font-semibold text-white/90 mt-1">
+              <p class="font-mono text-xs sm:text-sm font-bold text-white/95 mt-1">
                 @{item.data.authorHandle}
               </p>
             )}
           </div>
-          <span class="font-pixel text-lg shrink-0">{displayDate}</span>
+          <span class="font-mono text-xs sm:text-sm font-bold shrink-0 bg-black text-white px-2.5 py-1">
+            {displayDate}
+          </span>
         </div>
 
-        {item.data.tags.length > 0 && (
-          <div class="flex flex-wrap gap-2">
-            {item.data.tags.map((tag) => (
-              <span class="border-2 border-black bg-focgers-yellow text-black px-2 py-0.5 font-pixel text-sm uppercase">
+        {hasHeaderBadges && (
+          <div class="flex flex-wrap items-center gap-2">
+            {typeof item.data.likes === 'number' && item.data.likes > 0 && (
+              <span class="border-2 border-black bg-focgers-pink text-black px-2 py-0.5 font-mono text-xs font-bold uppercase">
+                ♥ {item.data.likes}
+              </span>
+            )}
+            {item.data.hasMedia && (
+              <span class="border-2 border-black bg-white text-black px-2 py-0.5 font-mono text-xs font-bold uppercase">
+                MEDIA
+              </span>
+            )}
+            {ecosystemTags.map((tag) => (
+              <a
+                href={`/topics/${slugifyTopic(tag)}/`}
+                class="border-2 border-black bg-focgers-yellow hover:bg-white text-black px-2 py-0.5 font-mono text-xs font-bold uppercase transition-colors"
+              >
+                #{tag}
+              </a>
+            ))}
+            {remainingTags.map((tag) => (
+              <span class="border-2 border-black bg-white/90 text-black px-2 py-0.5 font-mono text-xs font-bold uppercase">
                 #{tag}
               </span>
             ))}
@@ -62,11 +111,57 @@ const isXPost = item.data.sourceName === 'X' || Boolean(item.data.postId);
       </header>
 
       <div class="p-6 md:p-8 flex justify-center bg-blue-50">
-        <div class="w-full max-w-[560px] font-sans text-black prose prose-slate prose-a:text-focgers-blue prose-a:font-bold">
-          <Content />
-        </div>
+        {isXPost ? (
+          <div class="w-full max-w-[550px] mx-auto font-sans text-black [&_.twitter-tweet]:!mx-auto [&_.twitter-tweet-rendered]:!mx-auto [&>div]:whitespace-normal">
+            <Content />
+          </div>
+        ) : (
+          <div class="w-full max-w-[600px] font-sans text-black prose prose-slate prose-a:text-focgers-blue prose-a:font-bold">
+            <Content />
+          </div>
+        )}
       </div>
     </article>
+
+    {(olderPost || newerPost) && (
+      <nav
+        aria-label="Post navigation"
+        class="grid grid-cols-1 sm:grid-cols-2 gap-4"
+      >
+        <div>
+          {olderPost && (
+            <a
+              href={`/news/${olderPost.id}`}
+              class="block border-4 border-black bg-white hover:bg-focgers-yellow p-4 shadow-[4px_4px_0_0_#1C1917] transition-all hover:-translate-y-0.5 h-full"
+            >
+              <span class="block font-mono text-xs font-bold uppercase text-focgers-blue mb-1">
+                ← Older Post
+              </span>
+              <span class="block font-sans text-sm font-bold text-black line-clamp-2">
+                {olderPost.data.authorHandle ? `@${olderPost.data.authorHandle}: ` : ''}
+                {olderPost.data.excerpt || olderPost.data.description}
+              </span>
+            </a>
+          )}
+        </div>
+        <div>
+          {newerPost && (
+            <a
+              href={`/news/${newerPost.id}`}
+              class="block border-4 border-black bg-white hover:bg-focgers-yellow p-4 shadow-[4px_4px_0_0_#1C1917] transition-all hover:-translate-y-0.5 text-left sm:text-right h-full"
+            >
+              <span class="block font-mono text-xs font-bold uppercase text-focgers-blue mb-1">
+                Newer Post →
+              </span>
+              <span class="block font-sans text-sm font-bold text-black line-clamp-2">
+                {newerPost.data.authorHandle ? `@${newerPost.data.authorHandle}: ` : ''}
+                {newerPost.data.excerpt || newerPost.data.description}
+              </span>
+            </a>
+          )}
+        </div>
+      </nav>
+    )}
   </div>
 
   {isXPost && (

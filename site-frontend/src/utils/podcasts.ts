@@ -6,8 +6,23 @@ export interface PodcastChapter {
   label: string;
 }
 
+export type EpisodeSeriesId = 'meet-the-focger' | 'focging-chat' | 'deep-dive';
+
+export interface EpisodeSeriesMeta {
+  id: EpisodeSeriesId;
+  label: string;
+  headerBgClass: string;
+  headerTextClass: string;
+}
+
 const CHAPTER_LINE_REGEX =
   /^\s*\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?(?:[\s\u00a0]*[-–—:][\s\u00a0]*|[\s\u00a0]+)(.+)$/;
+
+const TIMESTAMP_HEADER_REGEX = /^\s*(?:⏱️\s*)?timestamps\s*:?\s*$/i;
+const BARE_PLAY_LINE_REGEX = /^\s*PLAY\s*:\s*https?:\/\/\S+\s*$/i;
+const INLINE_PLAY_PREFIX_REGEX = /^\s*PLAY\s*:\s*https?:\/\/\S+\s*/i;
+const LINKS_HEADER_REGEX = /^\s*links\s*:\s*$/i;
+const BARE_URL_LINE_REGEX = /^\s*https?:\/\/\S+\s*$/i;
 
 const INLINE_TIMESTAMP_REGEX = /\((\d{1,2}:\d{2}(?::\d{2})?)\)/g;
 const URL_REGEX = /(https?:\/\/[^\s<>"']+)/g;
@@ -98,12 +113,69 @@ export function getPlainSummary(summary: string, maxLength?: number): string {
   return `${clean.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
+export function getNarrativeHook(summary: string, maxLength = 200): string {
+  const decoded = decodeHtmlEntities(summary).replace(/\u00a0/g, ' ');
+  const keptLines: string[] = [];
+
+  for (const rawLine of decoded.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (LINKS_HEADER_REGEX.test(trimmed)) break;
+    if (!trimmed) continue;
+    if (CHAPTER_LINE_REGEX.test(trimmed)) continue;
+    if (TIMESTAMP_HEADER_REGEX.test(trimmed)) continue;
+    if (BARE_PLAY_LINE_REGEX.test(trimmed)) continue;
+
+    const cleanedLine = trimmed.replace(INLINE_PLAY_PREFIX_REGEX, '').trim();
+    if (cleanedLine) {
+      keptLines.push(cleanedLine);
+    }
+  }
+
+  while (keptLines.length > 0 && BARE_URL_LINE_REGEX.test(keptLines[keptLines.length - 1])) {
+    keptLines.pop();
+  }
+
+  const text = keptLines.join(' ').replace(/\s+/g, ' ').trim();
+  if (!maxLength || text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
+export function getEpisodeSeries(podcast: CollectionEntry<'podcasts'>): EpisodeSeriesMeta {
+  const title = podcast.data.title;
+  const openingHook = getNarrativeHook(podcast.data.summary, 160);
+
+  if (/meet\s+the\s+focger/i.test(title) || /meet\s+the\s+focger/i.test(openingHook)) {
+    return {
+      id: 'meet-the-focger',
+      label: 'MEET THE FOCGER',
+      headerBgClass: 'bg-focgers-pink',
+      headerTextClass: 'text-black',
+    };
+  }
+
+  if (/focging\s+chat/i.test(title)) {
+    return {
+      id: 'focging-chat',
+      label: 'FOCGING CHAT',
+      headerBgClass: 'bg-focgers-blue',
+      headerTextClass: 'text-white',
+    };
+  }
+
+  return {
+    id: 'deep-dive',
+    label: 'DEEP DIVE',
+    headerBgClass: 'bg-focgers-yellow',
+    headerTextClass: 'text-black',
+  };
+}
+
 function buildTimestampButton(
   label: string,
   episode: { id: string; title: string; audioUrl: string }
 ): string {
   const seconds = parseTimeToSeconds(label);
-  return `<button type="button" class="timestamp-btn bg-focgers-blue text-white px-2 py-0.5 mr-1 border-2 border-black font-pixel text-sm active:translate-y-0.5 transition-transform cursor-pointer align-baseline" data-seek-time="${seconds}" data-episode-id="${escapeHtml(episode.id)}" data-audio-url="${escapeHtml(episode.audioUrl)}" data-title="${escapeHtml(episode.title)}">[${escapeHtml(label)}]</button>`;
+  return `<button type="button" class="timestamp-btn bg-focgers-blue text-white px-2 py-0.5 mr-1 border-2 border-black font-mono text-xs font-bold active:translate-y-0.5 transition-transform cursor-pointer align-baseline" data-seek-time="${seconds}" data-episode-id="${escapeHtml(episode.id)}" data-audio-url="${escapeHtml(episode.audioUrl)}" data-title="${escapeHtml(episode.title)}">[${escapeHtml(label)}]</button>`;
 }
 
 function linkifyEscapedText(escapedText: string): string {
@@ -121,12 +193,35 @@ function linkifyEscapedText(escapedText: string): string {
 export function formatShowNotesHtml(
   summary: string,
   episode: { id: string; title: string; audioUrl: string },
-  options?: { collapseBlankLines?: boolean }
+  options?: { collapseBlankLines?: boolean; stripChapters?: boolean }
 ): string {
   const decoded = decodeHtmlEntities(summary).replace(/\u00a0/g, ' ');
-  const lines = options?.collapseBlankLines
-    ? decoded.split(/\r?\n/).filter((line) => line.trim().length > 0)
-    : decoded.split(/\r?\n/);
+  const rawLines = decoded.split(/\r?\n/);
+
+  let lines: string[];
+  if (options?.stripChapters) {
+    lines = [];
+    for (const rawLine of rawLines) {
+      const trimmed = rawLine.trim();
+      if (CHAPTER_LINE_REGEX.test(trimmed) || TIMESTAMP_HEADER_REGEX.test(trimmed)) {
+        continue;
+      }
+      if (!trimmed) {
+        if (!options.collapseBlankLines && lines.length > 0 && lines[lines.length - 1] !== '') {
+          lines.push('');
+        }
+        continue;
+      }
+      lines.push(rawLine);
+    }
+    while (lines.length > 0 && lines[lines.length - 1] === '') {
+      lines.pop();
+    }
+  } else {
+    lines = options?.collapseBlankLines
+      ? rawLines.filter((line) => line.trim().length > 0)
+      : rawLines;
+  }
 
   return lines
     .map((line) => {
