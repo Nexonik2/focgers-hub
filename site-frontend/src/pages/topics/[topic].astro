@@ -176,6 +176,8 @@ if (bucket.articles.length > 0) {
                 item.data.tags
               );
 
+              const isArticleLink = Boolean(item.data.articleSlug);
+
               return (
                 <article class="bg-white border-4 border-black p-4 shadow-[4px_4px_0_0_#1C1917] flex flex-col h-full">
                   <header class="flex justify-between items-center gap-2 mb-2 font-mono text-xs font-bold uppercase text-focgers-blue border-b-2 border-black pb-1.5">
@@ -185,14 +187,26 @@ if (bucket.articles.length > 0) {
                     <span class="shrink-0 text-black">{displayDate}</span>
                   </header>
 
+                  {isArticleLink && (
+                    <h3 class="font-display text-base font-bold text-black leading-snug mb-1.5">
+                      {item.data.title}
+                    </h3>
+                  )}
+
                   <p class="font-sans text-sm text-black leading-snug whitespace-pre-line line-clamp-5 mb-3 break-words flex-grow">
                     {previewText}
                   </p>
 
-                  {(item.data.hasMedia ||
+                  {(isArticleLink ||
+                    item.data.hasMedia ||
                     (typeof item.data.likes === 'number' && item.data.likes > 0) ||
                     topicTags.length > 0) && (
                     <div class="flex flex-wrap items-center gap-1.5 mb-3">
+                      {isArticleLink && (
+                        <span class="border border-black bg-focgers-blue text-white px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+                          ARTICLE
+                        </span>
+                      )}
                       {typeof item.data.likes === 'number' && item.data.likes > 0 && (
                         <span class="border border-black bg-focgers-pink/30 px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase text-black">
                           ♥ {item.data.likes}
@@ -215,12 +229,21 @@ if (bucket.articles.length > 0) {
                   )}
 
                   <div class="flex items-center gap-2 mt-auto">
-                    <a
-                      href={`/news/${item.id}`}
-                      class="btn-brutalist bg-focgers-pink text-black px-3 py-1.5 flex-grow"
-                    >
-                      Read Post
-                    </a>
+                    {isArticleLink ? (
+                      <a
+                        href={`/articles/${item.data.articleSlug}`}
+                        class="btn-brutalist btn-brutalist-blue px-3 py-1.5 flex-grow"
+                      >
+                        Read Guide
+                      </a>
+                    ) : (
+                      <a
+                        href={`/news/${item.id}`}
+                        class="btn-brutalist bg-focgers-pink text-black px-3 py-1.5 flex-grow"
+                      >
+                        Read Post
+                      </a>
+                    )}
                     {item.data.sourceUrl && (
                       <a
                         href={item.data.sourceUrl}

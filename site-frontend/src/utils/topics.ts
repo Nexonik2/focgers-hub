@@ -23,8 +23,11 @@ const CANONICAL_TOPICS: CanonicalTopicRule[] = [
   { label: 'Starknet', pattern: /starknet|starkware/i },
   { label: 'Dojo', pattern: /\bdojo\b|ohayo_dojo/i },
   { label: 'Cambria', pattern: /\bcambria\b|playcambria/i },
-  { label: 'Realms & Eternum', pattern: /\brealms\b|\beternum\b|realms_gg/i },
+  { label: 'Realms & Eternum', pattern: /\brealms\b|\beternum\b|realms_gg|lootrealms/i },
   { label: 'Loot Survivor', pattern: /loot\s*survivor|lootsurvivor/i },
+  { label: 'Gigaverse', pattern: /gigaverse|playgigaverse/i },
+  { label: 'The Beacon', pattern: /\bthe\s+beacon\b|the_beacon_gg/i },
+  { label: 'Citadel', pattern: /0xcitadel/i },
   { label: 'Proof of Play', pattern: /proof\s+of\s+play|pirate\s+nation/i },
   { label: 'Sui', pattern: /\bsui\b/i },
   { label: 'Dark Forest', pattern: /dark\s+forest/i },
@@ -39,7 +42,7 @@ const CANONICAL_TOPICS: CanonicalTopicRule[] = [
   { label: 'AI Agents', pattern: /\bai\s+agents?\b/i },
 ];
 
-const GENERIC_META_TAGS = new Set(['x', 'news', 'curated', 'podcast', 'article']);
+const GENERIC_META_TAGS = new Set(['x', 'news', 'curated', 'podcast', 'article', 'guide']);
 
 export function slugifyTopic(tag: string): string {
   return tag

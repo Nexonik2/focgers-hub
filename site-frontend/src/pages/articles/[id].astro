@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BackButton from '../../components/BackButton.astro';
+import { extractEcosystemTags, slugifyTopic } from '../../utils/topics';
 
 export async function getStaticPaths() {
   const articles = await getCollection('articles', ({ data }) => !data.draft);
@@ -13,6 +14,14 @@ export async function getStaticPaths() {
 
 const { article } = Astro.props;
 const { Content } = await render(article);
+const ecosystemTags = extractEcosystemTags(
+  `${article.data.title}\n${article.data.description}`,
+  article.data.tags
+);
+const ecosystemSlugs = new Set(ecosystemTags.map((t) => slugifyTopic(t)));
+const extraTags = article.data.tags
+  .map((t) => t.trim())
+  .filter((t) => t && !ecosystemSlugs.has(slugifyTopic(t)));
 ---
 
 <BaseLayout
@@ -22,23 +31,46 @@ const { Content } = await render(article);
   type="article"
 >
   <div class="max-w-4xl mx-auto w-full flex flex-col items-center">
-    <div class="w-full mb-6">
+    <div class="w-full flex flex-wrap items-center justify-between gap-4 mb-6">
       <BackButton />
+      {article.data.sourceUrl && (
+        <a
+          href={article.data.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-brutalist bg-focgers-yellow text-black px-4 py-2"
+        >
+          Open Original{article.data.sourceName ? ` on ${article.data.sourceName}` : ''} ↗
+        </a>
+      )}
     </div>
 
     <article class="w-full border-4 border-black shadow-[6px_6px_0_0_#1C1917] bg-white p-6 md:p-12">
       <header class="mb-10 border-b-4 border-black pb-8">
         <h1 class="font-display text-3xl md:text-5xl font-bold mb-4 leading-tight">{article.data.title}</h1>
 
-        <div class="flex flex-col md:flex-row md:justify-between font-mono text-sm font-bold text-black/80 mb-6 uppercase">
-          <span>BY: {article.data.author}</span>
+        <div class="flex flex-col md:flex-row md:justify-between font-mono text-sm font-bold text-black/80 mb-6 uppercase gap-1">
+          <span>
+            BY: {article.data.author}
+            {article.data.authorHandle && (
+              <span class="text-focgers-blue ml-1">(@{article.data.authorHandle})</span>
+            )}
+          </span>
           <span>{article.data.pubDate.toISOString().split('T')[0]}</span>
         </div>
 
-        {article.data.tags.length > 0 && (
+        {(ecosystemTags.length > 0 || extraTags.length > 0) && (
           <div class="flex flex-wrap gap-2">
-            {article.data.tags.map((tag) => (
-              <span class="border-2 border-black bg-focgers-pink px-2 py-1 font-mono text-xs font-bold uppercase text-black">
+            {ecosystemTags.map((tag) => (
+              <a
+                href={`/topics/${slugifyTopic(tag)}/`}
+                class="border-2 border-black bg-focgers-pink hover:bg-focgers-yellow px-2 py-1 font-mono text-xs font-bold uppercase text-black transition-colors"
+              >
+                #{tag}
+              </a>
+            ))}
+            {extraTags.map((tag) => (
+              <span class="border-2 border-black bg-focgers-yellow/60 px-2 py-1 font-mono text-xs font-bold uppercase text-black">
                 {tag}
               </span>
             ))}
@@ -47,7 +79,7 @@ const { Content } = await render(article);
       </header>
 
       {article.data.coverImage && (
-        <div class="mb-10 border-4 border-black aspect-video overflow-hidden">
+        <div class="mb-10 border-4 border-black bg-blue-100 aspect-[5/2] overflow-hidden">
           <img
             src={article.data.coverImage}
             alt={article.data.title}
@@ -56,7 +88,7 @@ const { Content } = await render(article);
         </div>
       )}
 
-      <div class="font-sans prose prose-lg max-w-none text-black prose-headings:font-display prose-headings:font-bold prose-a:font-bold prose-a:text-focgers-blue hover:prose-a:text-black">
+      <div class="font-sans prose prose-lg max-w-none text-black prose-headings:font-display prose-headings:font-bold prose-a:font-bold prose-a:text-focgers-blue hover:prose-a:text-black prose-img:border-4 prose-img:border-black prose-img:my-0 prose-figcaption:font-mono prose-figcaption:text-xs prose-figcaption:text-slate-600 prose-figcaption:mt-2 prose-figcaption:text-center">
         <Content />
       </div>
     </article>

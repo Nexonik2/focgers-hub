@@ -127,14 +127,38 @@ const allTags = Array.from(tagMap.entries())
       </div>
     )}
 
-    <div class="relative max-w-md">
-      <label for="news-search" class="sr-only">Search news posts</label>
-      <input
-        id="news-search"
-        type="search"
-        placeholder="Search posts, handles, or topics..."
-        class="w-full border-4 border-black bg-white px-4 py-2 font-sans text-base shadow-[4px_4px_0_0_#1C1917] focus:outline-none focus:ring-4 focus:ring-focgers-yellow"
-      />
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="relative flex-grow max-w-md">
+        <label for="news-search" class="sr-only">Search news posts</label>
+        <input
+          id="news-search"
+          type="search"
+          placeholder="Search posts, handles, or topics..."
+          class="w-full border-4 border-black bg-white px-4 py-2 font-sans text-base shadow-[4px_4px_0_0_#1C1917] focus:outline-none focus:ring-4 focus:ring-focgers-yellow"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Sort posts">
+        <span class="font-mono text-xs font-bold uppercase tracking-wider text-black mr-1">
+          Sort:
+        </span>
+        <button
+          type="button"
+          data-news-sort="newest"
+          aria-pressed="true"
+          class="news-sort-btn btn-brutalist bg-black text-white px-3.5 py-1.5"
+        >
+          Newest
+        </button>
+        <button
+          type="button"
+          data-news-sort="likes"
+          aria-pressed="false"
+          class="news-sort-btn btn-brutalist bg-white text-black px-3.5 py-1.5"
+        >
+          Most Liked
+        </button>
+      </div>
     </div>
   </div>
 
@@ -144,13 +168,15 @@ const allTags = Array.from(tagMap.entries())
     </div>
   ) : (
     <>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {postsWithTopics.map(({ item, previewText, ecosystemTags, remainingTags, combinedTags }) => {
           const displayDate = item.data.pubDate.toISOString().split('T')[0];
           const normalizedHandle = (item.data.authorHandle || '').replace(/^@/, '').trim().toLowerCase();
           const normalizedTags = combinedTags.map((t) => t.toLowerCase()).join(',');
           const searchText = `${item.data.title} ${item.data.author || ''} ${item.data.authorHandle || ''} ${previewText} ${combinedTags.join(' ')}`.toLowerCase();
+          const isArticleLink = Boolean(item.data.articleSlug);
           const hasIndicators =
+            isArticleLink ||
             item.data.hasMedia ||
             (typeof item.data.likes === 'number' && item.data.likes > 0);
 
@@ -159,6 +185,9 @@ const allTags = Array.from(tagMap.entries())
               data-author={normalizedHandle}
               data-tags={normalizedTags}
               data-search-text={searchText}
+              data-date={item.data.pubDate.valueOf()}
+              data-likes={item.data.likes ?? 0}
+              data-post-id={item.data.postId || item.id}
               class="news-card flex flex-col border-4 border-black shadow-[4px_4px_0_0_#1C1917] bg-white h-full hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#1C1917] transition-all"
             >
               <header class="bg-focgers-blue border-b-4 border-black p-3 flex items-center justify-between gap-2 text-white">
@@ -178,12 +207,22 @@ const allTags = Array.from(tagMap.entries())
               </header>
 
               <div class="p-5 flex flex-col flex-grow bg-yellow-50">
+                {isArticleLink && (
+                  <h2 class="font-display text-lg font-bold text-black leading-snug mb-2">
+                    {item.data.title}
+                  </h2>
+                )}
                 <p class="font-sans text-base text-black mb-4 leading-relaxed whitespace-pre-line line-clamp-5 break-words flex-grow">
                   {previewText}
                 </p>
 
                 {(hasIndicators || ecosystemTags.length > 0 || remainingTags.length > 0) && (
                   <div class="flex flex-wrap items-center gap-1.5 mb-4">
+                    {isArticleLink && (
+                      <span class="border-2 border-black bg-focgers-blue text-white px-2 py-0.5 font-mono text-xs font-bold uppercase">
+                        ARTICLE
+                      </span>
+                    )}
                     {typeof item.data.likes === 'number' && item.data.likes > 0 && (
                       <span class="border-2 border-black bg-focgers-pink/40 px-2 py-0.5 font-mono text-xs font-bold uppercase text-black">
                         ♥ {item.data.likes}
@@ -211,12 +250,21 @@ const allTags = Array.from(tagMap.entries())
                 )}
 
                 <div class="mt-auto pt-4 border-t-2 border-dashed border-black flex items-center gap-2">
-                  <a
-                    href={`/news/${item.id}`}
-                    class="btn-brutalist bg-focgers-pink text-black text-center flex-grow py-2 px-3"
-                  >
-                    Read Post
-                  </a>
+                  {isArticleLink ? (
+                    <a
+                      href={`/articles/${item.data.articleSlug}`}
+                      class="btn-brutalist btn-brutalist-blue text-center flex-grow py-2 px-3"
+                    >
+                      Read Guide
+                    </a>
+                  ) : (
+                    <a
+                      href={`/news/${item.id}`}
+                      class="btn-brutalist bg-focgers-pink text-black text-center flex-grow py-2 px-3"
+                    >
+                      Read Post
+                    </a>
+                  )}
                   {item.data.sourceUrl && (
                     <a
                       href={item.data.sourceUrl}
@@ -247,7 +295,9 @@ const allTags = Array.from(tagMap.entries())
     document.addEventListener('astro:page-load', () => {
       const authorButtons = Array.from(document.querySelectorAll('.news-author-btn')) as HTMLButtonElement[];
       const tagButtons = Array.from(document.querySelectorAll('.news-tag-btn')) as HTMLButtonElement[];
+      const sortButtons = Array.from(document.querySelectorAll('.news-sort-btn')) as HTMLButtonElement[];
       const searchInput = document.getElementById('news-search') as HTMLInputElement | null;
+      const grid = document.getElementById('news-grid');
       const cards = Array.from(document.querySelectorAll('.news-card')) as HTMLElement[];
       const countEl = document.getElementById('news-count');
       const emptyEl = document.getElementById('news-empty');
@@ -256,12 +306,31 @@ const allTags = Array.from(tagMap.entries())
 
       let selectedAuthor = 'ALL';
       let selectedTag = 'ALL';
+      let selectedSort = 'newest';
 
-      const applyFilters = () => {
+      const applyFiltersAndSort = () => {
+        const sortedCards = [...cards].sort((a, b) => {
+          const dateA = Number(a.dataset.date || 0);
+          const dateB = Number(b.dataset.date || 0);
+          const likesA = Number(a.dataset.likes || 0);
+          const likesB = Number(b.dataset.likes || 0);
+          const idA = a.dataset.postId || '';
+          const idB = b.dataset.postId || '';
+
+          if (selectedSort === 'likes') {
+            return likesB - likesA || dateB - dateA || idB.localeCompare(idA);
+          }
+          return dateB - dateA || idB.localeCompare(idA);
+        });
+
+        if (grid) {
+          sortedCards.forEach((card) => grid.appendChild(card));
+        }
+
         const query = (searchInput?.value || '').trim().toLowerCase();
         let visible = 0;
 
-        cards.forEach((card) => {
+        sortedCards.forEach((card) => {
           const author = card.dataset.author || '';
           const tags = (card.dataset.tags || '').split(',').filter(Boolean);
           const searchText = card.dataset.searchText || '';
@@ -283,41 +352,46 @@ const allTags = Array.from(tagMap.entries())
         }
       };
 
+      const setActiveButtons = (buttons: HTMLButtonElement[], value: string, attr: 'newsAuthor' | 'newsTag' | 'newsSort') => {
+        buttons.forEach((b) => {
+          const active = (b.dataset[attr] || 'ALL') === value;
+          b.setAttribute('aria-pressed', String(active));
+          b.classList.toggle('bg-black', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-white', !active);
+          b.classList.toggle('text-black', !active);
+        });
+      };
+
       authorButtons.forEach((btn) => {
         btn.onclick = () => {
           selectedAuthor = btn.dataset.newsAuthor || 'ALL';
-          authorButtons.forEach((b) => {
-            const active = (b.dataset.newsAuthor || 'ALL') === selectedAuthor;
-            b.setAttribute('aria-pressed', String(active));
-            b.classList.toggle('bg-black', active);
-            b.classList.toggle('text-white', active);
-            b.classList.toggle('bg-white', !active);
-            b.classList.toggle('text-black', !active);
-          });
-          applyFilters();
+          setActiveButtons(authorButtons, selectedAuthor, 'newsAuthor');
+          applyFiltersAndSort();
         };
       });
 
       tagButtons.forEach((btn) => {
         btn.onclick = () => {
           selectedTag = btn.dataset.newsTag || 'ALL';
-          tagButtons.forEach((b) => {
-            const active = (b.dataset.newsTag || 'ALL') === selectedTag;
-            b.setAttribute('aria-pressed', String(active));
-            b.classList.toggle('bg-black', active);
-            b.classList.toggle('text-white', active);
-            b.classList.toggle('bg-white', !active);
-            b.classList.toggle('text-black', !active);
-          });
-          applyFilters();
+          setActiveButtons(tagButtons, selectedTag, 'newsTag');
+          applyFiltersAndSort();
+        };
+      });
+
+      sortButtons.forEach((btn) => {
+        btn.onclick = () => {
+          selectedSort = btn.dataset.newsSort || 'newest';
+          setActiveButtons(sortButtons, selectedSort, 'newsSort');
+          applyFiltersAndSort();
         };
       });
 
       if (searchInput) {
-        searchInput.oninput = applyFilters;
+        searchInput.oninput = applyFiltersAndSort;
       }
 
-      applyFilters();
+      applyFiltersAndSort();
     });
   </script>
 </BaseLayout>

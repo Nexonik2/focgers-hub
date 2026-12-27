@@ -141,7 +141,9 @@ const topicBuckets = getAllTopicBuckets(sortedPodcasts, sortedAllNews, sortedArt
                     !GENERIC_TAGS.has(t.toLowerCase()) &&
                     !topicSlugs.has(slugifyTopic(t))
                 );
+              const isArticleLink = Boolean(item.data.articleSlug);
               const hasIndicators =
+                isArticleLink ||
                 item.data.hasMedia ||
                 (typeof item.data.likes === 'number' && item.data.likes > 0);
               const showTagRow = hasIndicators || topicTags.length > 0 || customTags.length > 0;
@@ -155,12 +157,23 @@ const topicBuckets = getAllTopicBuckets(sortedPodcasts, sortedAllNews, sortedArt
                     <span class="shrink-0 text-black">{displayDate}</span>
                   </header>
 
+                  {isArticleLink && (
+                    <h3 class="font-display text-base font-bold text-black leading-snug mb-1.5">
+                      {item.data.title}
+                    </h3>
+                  )}
+
                   <p class="font-sans text-sm text-black leading-snug whitespace-pre-line line-clamp-4 mb-3 break-words">
                     {previewText}
                   </p>
 
                   {showTagRow && (
                     <div class="flex flex-wrap items-center gap-1.5 mb-3">
+                      {isArticleLink && (
+                        <span class="border border-black bg-focgers-blue text-white px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+                          ARTICLE
+                        </span>
+                      )}
                       {typeof item.data.likes === 'number' && item.data.likes > 0 && (
                         <span class="border border-black bg-focgers-pink/30 px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase text-black">
                           ♥ {item.data.likes}
@@ -188,12 +201,21 @@ const topicBuckets = getAllTopicBuckets(sortedPodcasts, sortedAllNews, sortedArt
                   )}
 
                   <div class="flex items-center gap-2 mt-auto">
-                    <a
-                      href={`/news/${item.id}`}
-                      class="btn-brutalist bg-focgers-pink text-black px-3 py-1.5 flex-grow"
-                    >
-                      Read Post
-                    </a>
+                    {isArticleLink ? (
+                      <a
+                        href={`/articles/${item.data.articleSlug}`}
+                        class="btn-brutalist btn-brutalist-blue px-3 py-1.5 flex-grow"
+                      >
+                        Read Guide
+                      </a>
+                    ) : (
+                      <a
+                        href={`/news/${item.id}`}
+                        class="btn-brutalist bg-focgers-pink text-black px-3 py-1.5 flex-grow"
+                      >
+                        Read Post
+                      </a>
+                    )}
                     {item.data.sourceUrl && (
                       <a
                         href={item.data.sourceUrl}

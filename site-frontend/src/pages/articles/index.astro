@@ -11,9 +11,14 @@ const sortedArticles = allArticles.sort(
 ---
 
 <BaseLayout title="Articles" description="Long-form articles and writeups from Focgers Hub.">
-  <header class="flex items-center gap-4 mb-8 border-b-4 border-black pb-4">
-    <BackButton />
-    <h1 class="heading-brutalist mt-1 text-3xl md:text-4xl">Article Archive</h1>
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 border-b-4 border-black pb-4">
+    <div class="flex items-center gap-4">
+      <BackButton />
+      <h1 class="heading-brutalist mt-1 text-3xl md:text-4xl">Article Archive</h1>
+    </div>
+    <p class="font-mono text-sm sm:text-base font-bold uppercase text-black">
+      {sortedArticles.length} {sortedArticles.length === 1 ? 'article' : 'articles'}
+    </p>
   </header>
 
   <section>

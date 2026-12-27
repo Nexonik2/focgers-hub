@@ -40,7 +40,9 @@ const remainingTags = item.data.tags
       !GENERIC_TAGS.has(t.toLowerCase()) &&
       !ecosystemSlugs.has(slugifyTopic(t))
   );
+const isArticleLink = Boolean(item.data.articleSlug);
 const hasHeaderBadges =
+  isArticleLink ||
   (typeof item.data.likes === 'number' && item.data.likes > 0) ||
   item.data.hasMedia ||
   ecosystemTags.length > 0 ||
@@ -83,6 +85,11 @@ const hasHeaderBadges =
 
         {hasHeaderBadges && (
           <div class="flex flex-wrap items-center gap-2">
+            {isArticleLink && (
+              <span class="border-2 border-black bg-focgers-yellow text-black px-2 py-0.5 font-mono text-xs font-bold uppercase">
+                ARTICLE
+              </span>
+            )}
             {typeof item.data.likes === 'number' && item.data.likes > 0 && (
               <span class="border-2 border-black bg-focgers-pink text-black px-2 py-0.5 font-mono text-xs font-bold uppercase">
                 ♥ {item.data.likes}
@@ -110,7 +117,20 @@ const hasHeaderBadges =
         )}
       </header>
 
-      <div class="p-6 md:p-8 flex justify-center bg-blue-50">
+      <div class="p-6 md:p-8 flex flex-col items-center gap-6 bg-blue-50">
+        {isArticleLink && (
+          <div class="w-full max-w-[550px] border-4 border-black bg-focgers-yellow p-4 shadow-[4px_4px_0_0_#1C1917] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="font-sans text-sm font-bold text-black">
+              Read the complete formatted guide right here on Focgers Hub.
+            </p>
+            <a
+              href={`/articles/${item.data.articleSlug}`}
+              class="btn-brutalist btn-brutalist-blue px-4 py-2 shrink-0"
+            >
+              Read Full Guide
+            </a>
+          </div>
+        )}
         {isXPost ? (
           <div class="w-full max-w-[550px] mx-auto font-sans text-black [&_.twitter-tweet]:!mx-auto [&_.twitter-tweet-rendered]:!mx-auto [&>div]:whitespace-normal">
             <Content />

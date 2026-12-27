@@ -20,14 +20,16 @@ const primaryTag = article.data.tags.length > 0 ? article.data.tags[0] : 'ARTICL
   </div>
 
   {article.data.coverImage ? (
-    <img
-      src={article.data.coverImage}
-      alt={article.data.title}
-      class="w-full h-44 object-cover border-b-4 border-black"
-      loading="lazy"
-    />
+    <div class="w-full aspect-[5/2] bg-blue-100 border-b-4 border-black overflow-hidden">
+      <img
+        src={article.data.coverImage}
+        alt={article.data.title}
+        class="w-full h-full object-cover"
+        loading="lazy"
+      />
+    </div>
   ) : (
-    <div class="w-full h-44 bg-focgers-blue border-b-4 border-black flex items-center justify-center">
+    <div class="w-full aspect-[5/2] bg-focgers-blue border-b-4 border-black flex items-center justify-center">
       <span class="font-pixel text-white text-2xl tracking-widest uppercase">Focgers Hub</span>
     </div>
   )}
